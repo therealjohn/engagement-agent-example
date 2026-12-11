@@ -1,15 +1,15 @@
-# 0004: Documentation site
+# Documentation site
 
 **Status:** Accepted (2026-12-10). Configuration added; not yet published.
 
 ## Decision
 
-Publish the `docs/` folder to GitHub Pages with **MkDocs Material**, built by a GitHub Actions workflow.
+Publish the `docs/` folder to GitHub Pages with MkDocs and the [mkdocs-shadcn](https://github.com/asiffer/mkdocs-shadcn) theme, built by a GitHub Actions workflow.
 
 ## Reasons
 
 - The Markdown files read correctly on GitHub and on the site, so there is one source.
-- Material provides search, navigation, and admonitions with little configuration.
+- mkdocs-shadcn provides search, navigation, admonitions, and dark mode, and uses shadcn/ui CSS variables, so `docs/assets/stylesheets/theme.css` can take any theme from ui.shadcn.com.
 - The workflow publishes only the generated site from `docs/`, never private data or runtime output.
 
 ## Consequences
@@ -17,4 +17,4 @@ Publish the `docs/` folder to GitHub Pages with **MkDocs Material**, built by a 
 - `mkdocs.yml` defines navigation; new pages must be added there.
 - `mkdocs build --strict` fails on broken internal links, which keeps cross-references accurate.
 - To publish, set the repository's Pages source to **GitHub Actions** (see [repository layout](../reference/repository-layout.md)).
-- Material for MkDocs reaches end of life on May 5, 2027 (notice printed by the build, December 2026). Its maintainers name Zensical as the successor, and it reads existing `mkdocs.yml` files. Revisit this decision before that date.
+- The theme is pinned to `mkdocs-shadcn>=0.13,<0.14` in `requirements-docs.txt` because it is pre-1.0. Template overrides in `overrides/` may need updates when the pin moves.

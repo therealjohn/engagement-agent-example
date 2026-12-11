@@ -1,4 +1,4 @@
-# 0008: Microsoft 365 work context
+# Microsoft 365 work context
 
 **Status:** Proposed (2026-12-11). Code is unit tested; the Work IQ connection, consent flow, and routine identity have not been tested end to end.
 

@@ -20,7 +20,7 @@ For local development, customer inputs and anything derived from them live outsi
 
 Stage 4 keeps accepted follow-ups in `ENGAGEMENT_DATA_ROOT/state/engagement.sqlite3`. This is customer-derived data and follows the same boundary as input files and generated plans. The hosted agent in stage 5 stores its data in an Azure storage account and is seeded only with the synthetic sample; don't load real customer data into it without the same review.
 
-[Stage 6](build/06-add-memory.md) adds Foundry memory for instructions, preferences, lessons, and follow-up outcomes saved from conversations. Entries are customer-derived data and remain subject to your organization's policy, even though the store belongs to your Foundry project. The optional [external-memory guide](build/other-memory-services.md) switches to Empirical, a third-party service outside your Azure tenant. Use that path only with synthetic data unless the transfer is approved. See [0006: Agent memory](decisions/0006-agent-memory.md).
+[Stage 6](build/06-add-memory.md) adds Foundry memory for instructions, preferences, lessons, and follow-up outcomes saved from conversations. Entries are customer-derived data and remain subject to your organization's policy, even though the store belongs to your Foundry project. The optional [external-memory guide](build/other-memory-services.md) switches to Empirical, a third-party service outside your Azure tenant. Use that path only with synthetic data unless the transfer is approved. See [Agent memory](decisions/0006-agent-memory.md).
 
 Private hosted storage will need equivalent isolation, access controls, retention, and deletion rules. Keeping local files outside the checkout does not determine where a hosted service stores data.
 

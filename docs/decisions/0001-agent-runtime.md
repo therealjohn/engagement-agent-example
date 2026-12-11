@@ -1,4 +1,4 @@
-# 0001: Agent runtime
+# Agent runtime
 
 **Status:** Accepted on 2026-12-10, with one change from the proposal: the routine runs daily, not weekly. Not yet verified by a working build.
 

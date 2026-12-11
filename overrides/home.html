@@ -1,0 +1,10 @@
+{% extends "main.html" %}
+
+{# Landing page: full-width content, no page header, sidebar, or table of contents. #}
+{% block page %}
+<div class="ea-home-frame">
+  {{ page.content }}
+</div>
+{% endblock page %}
+
+{% block toc %}{% endblock toc %}

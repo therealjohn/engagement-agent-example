@@ -1,4 +1,4 @@
-# 0002: Engagement state store
+# Engagement state store
 
 **Status:** Accepted (2026-12-10), revised 2026-12-11. SQLite and JSON implemented locally in stages 2 to 4. Azure Table and Blob Storage for the hosted agent are implemented in stage 5 and tested on the hosted agent.
 

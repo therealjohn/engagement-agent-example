@@ -5,7 +5,7 @@
 ```text
 persistent-agents/
   README.md                  Project entry point
-  mkdocs.yml                 GitHub Pages site configuration (MkDocs Material)
+  mkdocs.yml                 GitHub Pages site configuration (MkDocs, shadcn theme)
   requirements-docs.txt      Packages for building the documentation site
   .gitignore                 Secondary safeguard for local and generated files
   .github/workflows/docs.yml Builds and publishes docs/ to GitHub Pages

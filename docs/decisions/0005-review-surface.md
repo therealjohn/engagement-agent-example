@@ -1,4 +1,4 @@
-# 0005: Review surface
+# Review surface
 
 **Status:** Verified on 2026-12-11. The sample uses a personal Teams app over the native Activity protocol and a Foundry routine for scheduled delivery. The web app is [stage 7](../build/07-add-web-app.md); Teams is [stage 8](../build/08-add-teams.md).
 

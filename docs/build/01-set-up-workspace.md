@@ -121,4 +121,4 @@ To remove everything created in this stage, delete the resource group that conta
 
 ## Next
 
-Continue with [stage 2: Run a daily review on sample data](02-run-daily-review.md), which follows [0001: Agent runtime](../decisions/0001-agent-runtime.md) and [0005: Review surface](../decisions/0005-review-surface.md).
+Continue with [stage 2: Run a daily review on sample data](02-run-daily-review.md), which follows the [Agent runtime](../decisions/0001-agent-runtime.md) and [Review surface](../decisions/0005-review-surface.md) decisions.

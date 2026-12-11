@@ -1,4 +1,4 @@
-# 0003: Model access
+# Model access
 
 **Status:** Accepted (2026-12-10).
 

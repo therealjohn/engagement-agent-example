@@ -424,4 +424,4 @@ SQLite has no service charge. Reviews in Inspector still call your Foundry model
 ## Sources
 
 - [Python `sqlite3` module](https://docs.python.org/3/library/sqlite3.html)
-- [Decision 0002: Engagement state store](../decisions/0002-engagement-state-store.md)
+- [Engagement state store](../decisions/0002-engagement-state-store.md)

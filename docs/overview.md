@@ -1,4 +1,4 @@
-# Documentation
+# Documentation map
 
 This documentation has three connected paths. All of them describe the same example rather than separate implementations.
 
@@ -23,7 +23,7 @@ Supporting pages:
 | Build along | Stages 1 through 9 written; stage 9 (Microsoft 365 work context) is not yet tested end to end; the unnumbered polish guide is deferred |
 | Optional memory provider | Empirical setup and switching in [Use another memory service](build/other-memory-services.md) |
 | Sample code | Agent, web app, tests, infrastructure, and synthetic data through stage 9 |
-| Documentation site | MkDocs Material configuration and publishing workflow added; not yet published |
+| Documentation site | MkDocs (shadcn theme) configuration and publishing workflow added; not yet published |
 
 ## Writing conventions
 

@@ -1,4 +1,4 @@
-# 0007: Web app architecture
+# Web app architecture
 
 **Status:** Verified (2026-12-11). The React client, Fastify API, Container Apps infrastructure, and Entra sign-in are implemented and deployed.
 

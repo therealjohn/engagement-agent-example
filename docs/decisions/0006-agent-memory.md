@@ -1,4 +1,4 @@
-# 0006: Agent memory
+# Agent memory
 
 **Status:** Implemented, revised 2026-12-11. Foundry memory is the primary stage 6 path; its backend has been exercised against the live service from a local process, not verified end to end on the hosted agent. The optional Empirical adapter was tested locally and on the hosted agent.
 

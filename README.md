@@ -27,7 +27,7 @@ The Microsoft architecture is chosen one decision at a time. Each decision recor
 | Review surface: a personal Teams bot using the Activity protocol and a Foundry routine | [Verified](docs/decisions/0005-review-surface.md) |
 | Engagement state: local files and SQLite; Azure Table and Blob Storage when hosted | [Accepted](docs/decisions/0002-engagement-state-store.md) |
 | Model access: Foundry project deployment with Entra ID, no keys | [Accepted](docs/decisions/0003-model-access.md) |
-| Documentation site: MkDocs Material on GitHub Pages | [Accepted](docs/decisions/0004-documentation-site.md) |
+| Documentation site: MkDocs (shadcn theme) on GitHub Pages | [Accepted](docs/decisions/0004-documentation-site.md) |
 | Agent memory: Foundry memory in stage 6, with a swappable interface and optional Empirical adapter | [Implemented; verification details](docs/decisions/0006-agent-memory.md) |
 | Web app: React and Fastify in one Azure Container App, sharing the agent's ledger | [Verified](docs/decisions/0007-web-app.md) |
 
@@ -39,7 +39,7 @@ The public example will use synthetic data. Real customer data, credentials, loc
 
 ## Documentation site
 
-The `docs/` folder is published to GitHub Pages with MkDocs Material. To preview locally:
+The `docs/` folder is published to GitHub Pages with MkDocs and the mkdocs-shadcn theme. To preview locally:
 
 ```powershell
 python -m pip install -r requirements-docs.txt
