@@ -104,7 +104,8 @@ class FakeAdapter(ChannelAdapter):
         return [None for _ in activities]
 
     async def update_activity(self, context, activity):
-        raise NotImplementedError
+        assert activity.id == "card-1"
+        self.sent.append((activity, None))
 
     async def delete_activity(self, context, reference):
         raise NotImplementedError
@@ -145,11 +146,16 @@ def card_app(monkeypatch):
             Activity(type="invoke", name="adaptiveCard/action", id="invoke-1", value=value, **channel), request_id
         )
         assert response.type == "invokeResponse" and response.value.status == 200
+        if isinstance(response.value.body.get("value"), dict):
+            assert response.value.body["type"] == teams.ADAPTIVE_CARD
         return response.value.body.get("value"), status
 
     def submit(data, request_id=None):
         """The Action.Submit fallback arrives as a message with a value and no text."""
-        return [(activity.text, status) for activity, status in turn(Activity(type="message", id="msg-1", value=data, **channel), request_id)]
+        return [
+            (activity.attachments[0].content if activity.attachments else activity.text, status)
+            for activity, status in turn(Activity(type="message", id="msg-1", reply_to_id="card-1", value=data, **channel), request_id)
+        ]
 
     return type("CardApp", (), {"execute": staticmethod(execute), "submit": staticmethod(submit)})
 
@@ -286,15 +292,15 @@ def _shown_draft(monkeypatch):
     monkeypatch.setattr(teams, "_proactive", proactive)
     teams.save_conversation(_conversation())
     reply = asyncio.run(teams.show_email_draft.func(draft_id))
-    assert reply == "Showed the draft in Teams for review. Nothing was sent."
+    assert json.loads(reply)["message"] == "Email draft ready for review. No email was sent."
     ((attachment,),) = [activity.attachments for activity in proactive.sent]
     return draft_id, attachment.content
 
 
 def test_show_email_draft_sends_a_review_card(backend, monkeypatch):  # noqa: F811
     draft_id, card = _shown_draft(monkeypatch)
-    assert [action["title"] for action in card["actions"]] == ["Save changes", "Discard"]
-    assert card["body"][2]["value"] == "Thanks." and draft_id not in json.dumps(card["body"])
+    assert [action["title"] for action in card["actions"]] == ["Edit"]
+    assert card["body"][2]["inlines"][0]["text"] == "Thanks." and draft_id not in json.dumps(card["body"])
     assert wc.read_draft(draft_id)["status"] == "draft"
     assert "No draft" in asyncio.run(teams.show_email_draft.func("draft-000000000000"))
 
@@ -303,7 +309,10 @@ def test_show_email_draft_sends_a_review_card(backend, monkeypatch):  # noqa: F8
 def test_save_changes_updates_the_exact_draft_and_never_sends(backend, card_app, monkeypatch, path):  # noqa: F811
     draft_id, card = _shown_draft(monkeypatch)
     other = wc.save_email_draft.func("acct-contoso", ["Ben"], "Other", "Untouched.", "x").split()[2].rstrip(":")
-    save = card["actions"][0]
+    save = {
+        "verb": email_card.SAVE_VERB, "data": {"draftId": draft_id},
+        "fallback": {"data": {"action": email_card.SAVE_VERB, "draftId": draft_id}},
+    }  # A card posted before Edit/Done was introduced.
     # Teams merges the card's input values into the action data.
     if path == "execute":
         replies = [card_app.execute(save["verb"], {**save["data"], "body": "Edited body."})]
@@ -320,7 +329,10 @@ def test_save_changes_updates_the_exact_draft_and_never_sends(backend, card_app,
 @pytest.mark.parametrize("path", ["execute", "submit"])
 def test_discard_marks_the_draft_discarded_once(backend, card_app, monkeypatch, path):  # noqa: F811
     draft_id, card = _shown_draft(monkeypatch)
-    discard = card["actions"][1]
+    discard = {
+        "verb": email_card.DISCARD_VERB, "data": {"draftId": draft_id},
+        "fallback": {"data": {"action": email_card.DISCARD_VERB, "draftId": draft_id}},
+    }
     if path == "execute":
         assert card_app.execute(discard["verb"], discard["data"]) == (teams.DRAFT_DISCARDED, None)
         assert card_app.execute(discard["verb"], discard["data"]) == (None, None)
@@ -341,3 +353,38 @@ def test_draft_card_actions_reject_unknown_or_incomplete_drafts(backend, card_ap
     assert "needs a body" in card_app.execute(email_card.SAVE_VERB, {"draftId": draft_id, "body": "  "})[0]
     assert "isn't supported" in card_app.execute("sendEmailDraft", {"draftId": draft_id})[0]
     assert wc.read_draft(draft_id)["body"] == "Thanks." and wc.read_draft(draft_id)["status"] == "draft"
+
+
+@pytest.mark.parametrize("path", ["execute", "submit"])
+def test_edit_done_replaces_card_and_persists_without_sending_email(backend, card_app, monkeypatch, path):  # noqa: F811
+    draft_id, card = _shown_draft(monkeypatch)
+    original = wc.read_draft(draft_id)
+
+    def click(card, **inputs):
+        action, = card["actions"]
+        if path == "execute":
+            return card_app.execute(action["verb"], {**action["data"], **inputs})[0]
+        replies = card_app.submit({**action["fallback"]["data"], **inputs})
+        assert len(replies) == 1
+        return replies[0][0]
+
+    editing = click(card)
+    assert editing["body"][2]["items"][0]["value"] == "Thanks."
+    assert editing["actions"][0]["title"] == "Done"
+    assert wc.read_draft(draft_id) == original
+    assert "needs a body" in click(editing, body="  ")
+    assert wc.read_draft(draft_id) == original
+    reading = click(editing, body='Updated "draft".\n\nSecond paragraph.')
+    assert reading["body"][2]["inlines"][0]["text"] == 'Updated "draft".\n\nSecond paragraph.'
+    saved = wc.read_draft(draft_id)
+    assert saved["body"] == reading["body"][2]["inlines"][0]["text"]
+    assert saved["status"] == "draft" and saved["updated_at"] and not saved.get("closed_at")
+    assert click(reading)["body"][2]["items"][0]["value"] == saved["body"]
+
+
+def test_web_still_gets_draft_card_without_a_teams_connection(backend, monkeypatch):  # noqa: F811
+    draft_id = wc.save_email_draft.func("acct-contoso", ["Ana"], "Recap", "Thanks.", "x").split()[2].rstrip(":")
+    monkeypatch.setattr(teams, "_app", None)
+    reply = json.loads(asyncio.run(teams.show_email_draft.func(draft_id)))
+    assert reply["adaptive_card"]["body"][2]["inlines"][0]["text"] == "Thanks."
+    assert reply["message"].startswith("Not sent to Teams:")

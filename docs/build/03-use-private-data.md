@@ -1,14 +1,14 @@
-# Stage 3: Use your own data privately
+# 3. Use your own data privately
 
 **Status:** Guide written. The private-data walkthrough hasn't been run end to end.
 
-Run the [stage 2 agent](02-run-daily-review.md) against a small set of your own accounts. Keep the synthetic inputs and plans intact so you can switch back. The agent's tools and review rules stay the same; only its input data changes.
+Run the [step 2 agent](02-run-daily-review.md) against a small set of your own accounts. Keep the synthetic inputs and plans intact so you can switch back. The agent's tools and review rules stay the same; only its input data changes.
 
-This stage uses local copies of source records so you can check what the model sees before giving an agent live access to a CRM, telemetry service, or account-manager workspace. It doesn't connect to or write back to those systems. No Azure resources are created, but model calls use your existing Foundry deployment and incur its usual charges.
+This step uses local copies of source records so you can check what the model sees before giving an agent live access to a CRM, telemetry service, or account-manager workspace. It doesn't connect to or write back to those systems. No Azure resources are created, but model calls use your existing Foundry deployment and incur its usual charges.
 
 ## Before you start
 
-- Complete stage 2 through the sample review, including setting `ENGAGEMENT_DATA_ROOT` in the selected `azd` environment. Stop the sample run with `Ctrl+C`.
+- Complete step 2 through the sample review, including setting `ENGAGEMENT_DATA_ROOT` in the selected `azd` environment. Stop the sample run with `Ctrl+C`.
 - Choose two or three accounts that you're authorized to use with the selected Foundry project and model deployment. A local agent still sends prompts and tool results to the model. Inspector also shows request and tool details. Check your organization's policies for this data and keep transcripts, traces, and plans private. Use invented values if approval is unclear. See the [private data boundary](../private-data.md).
 - Pick a review date. Include one account with a clear trigger, such as a commitment due before that date, and one with a meeting after that date and no overdue commitments or signals at threshold. Include only fields needed for the review. Leave out contact details, raw logs, and notes unrelated to the decision.
 
@@ -16,7 +16,7 @@ Run the PowerShell commands from the repository root unless told otherwise. Keep
 
 ## Step 1: Create a separate folder for the pilot
 
-1. Read the folder that `azd` currently uses for the stage 2 sample:
+1. Read the folder that `azd` currently uses for the step 2 sample:
 
     ```powershell
     $sampleRoot = azd env get-value ENGAGEMENT_DATA_ROOT
@@ -26,9 +26,9 @@ Run the PowerShell commands from the repository root unless told otherwise. Keep
     $sampleRoot
     ```
 
-    Confirm this is the stage 2 data folder outside the repository. You'll restore this value after the pilot.
+    Confirm this is the step 2 data folder outside the repository. You'll restore this value after the pilot.
 
-2. The folder from stage 1 is already private and outside the repository. This child folder is optional; it keeps pilot records and plans separate from the stage 2 sample so you can switch between them without copying data back and forth. Create it if you want to preserve both sets:
+2. The folder from step 1 is already private and outside the repository. This child folder is optional; it keeps pilot records and plans separate from the step 2 sample so you can switch between them without copying data back and forth. Create it if you want to preserve both sets:
 
     ```powershell
     $pilotRoot = Join-Path $sampleRoot "private-pilot"
@@ -57,9 +57,9 @@ For a few records, **skip to step 3 and enter them in Inspector**. The agent wil
     | `signals.csv` | `id,account_id,observed_on,metric,value,threshold,description` | Use a summarized measurement, such as ticket count, not the underlying tickets. Reuse the account key and give each signal a distinct ID such as `sig-01`. Use plain numbers with the same units for `value` and `threshold`. |
     | `commitments.csv` | `id,account_id,owner,due,description,status` | One row per promise, linked to the account key. Use a distinct ID such as `cmt-01` and set `status` to `open` or `done`. |
 
-    Use `YYYY-MM-DD` for dates. Keep IDs unique across all three files. Include only signals relevant to your chosen review date: the stage 2 rules compare thresholds but don't filter signals by observation date.
+    Use `YYYY-MM-DD` for dates. Keep IDs unique across all three files. Include only signals relevant to your chosen review date: the step 2 rules compare thresholds but don't filter signals by observation date.
 
-3. Run this from the repository root. It converts the CSV rows, checks them with the stage 2 store, and writes the JSON copies only if the set is valid. It reuses the Python environment from stage 2.
+3. Run this from the repository root. It converts the CSV rows, checks them with the step 2 store, and writes the JSON copies only if the set is valid. It reuses the Python environment from step 2.
 
     ```powershell
     cd src\agent-framework-agent-basic-responses
@@ -184,4 +184,4 @@ Confirm the value is the original sample folder. The pilot run doesn't change th
 
 ## Next
 
-Stage 4 adds SQLite for follow-ups the team accepts and whether they are complete. Account, signal, and source-commitment snapshots remain in `inputs/`.
+Step 4 adds SQLite for follow-ups the team accepts and whether they are complete. Account, signal, and source-commitment snapshots remain in `inputs/`.

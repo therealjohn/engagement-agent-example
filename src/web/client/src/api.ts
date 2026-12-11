@@ -109,6 +109,11 @@ const patch = <T>(url: string, body: unknown) => request<T>('PATCH', url, body);
 const del = (url: string) => request<void>('DELETE', url);
 const enc = encodeURIComponent;
 
+export const updateEmailDraft = (id: string, body: string) =>
+  patch<{ body: string }>(`/api/email-drafts/${enc(id)}`, { body });
+export const readEmailDraft = (id: string) =>
+  get<{ body: string; status: string }>(`/api/email-drafts/${enc(id)}`);
+
 export type CustomerInput = Partial<Omit<Customer, 'id' | 'health' | 'openFollowUps' | 'overdueFollowUps' | 'openBlockers' | 'label'>>;
 type Nullable<T> = { [K in keyof T]?: T[K] | null };
 

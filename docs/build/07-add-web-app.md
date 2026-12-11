@@ -1,12 +1,12 @@
-# Stage 7: Add the web app
+# 7. Add the web app
 
 **Status:** Implemented, deployed, and tested.
 
-At the end of this stage, you have a browser-based workspace for reviewing customers, activity, blockers, and follow-ups, plus a chat interface for the hosted agent. The web app and agent use the same Azure Tables and Blob Storage, so a change made in either place is visible to the other.
+At the end of this step, you have a browser-based workspace for reviewing customers, activity, blockers, and follow-ups, plus a chat interface for the hosted agent. The web app and agent use the same Azure Tables and Blob Storage, so a change made in either place is visible to the other.
 
 The app is a React and TypeScript single-page application with a Fastify API in the same Node.js project. One Azure Container App serves both the API and the built client. The API uses a managed identity for Azure access; the browser never receives storage or Foundry credentials.
 
-This stage assumes the hosted agent and storage from [stage 5](05-deploy-to-foundry.md), and the agent memory setup from [stage 6](06-add-memory.md). The design choices are in [decision 0007](../decisions/0007-web-app.md).
+This step assumes the hosted agent and storage from [step 5](05-deploy-to-foundry.md), and the agent memory setup from [step 6](06-add-memory.md). The design choices are in [decision 0007](../decisions/0007-web-app.md).
 
 ## What the app does
 
@@ -36,10 +36,10 @@ The API validates requests, owns the Azure SDK clients, and serves the productio
 
 ## Before you start
 
-- Complete stages 5 and 6 and select the `hosted` azd environment.
+- Complete steps 5 and 6 and select the `hosted` azd environment.
 - Node.js 22 or later and npm are installed.
 - You are signed in with both `azd auth login` and `az login`.
-- Your identity has access to the hosted storage account and Foundry project. Stage 5 grants storage data roles to the person who provisions; local chat also requires permission to use the Foundry project.
+- Your identity has access to the hosted storage account and Foundry project. Step 5 grants storage data roles to the person who provisions; local chat also requires permission to use the Foundry project.
 - To provision the web infrastructure, you can create role assignments on the project resource group and create an application registration in your Entra tenant. The exact permissions depend on your organization's policy.
 - Run commands from the repository root unless a step says otherwise.
 
@@ -68,7 +68,7 @@ npm run build
 
 ## Step 2: Configure local development
 
-The local API reads the endpoints and agent name from `api/.env`. This connects to the hosted ledger, not the private data folder from stage 3. Use a deployment with synthetic data: edits made on `localhost` also change the deployed app's records. From `src/web`, generate the ignored settings file:
+The local API reads the endpoints and agent name from `api/.env`. This connects to the hosted ledger, not the private data folder from step 3. Use a deployment with synthetic data: edits made on `localhost` also change the deployed app's records. From `src/web`, generate the ignored settings file:
 
 ```powershell
 npm run env -- hosted
@@ -132,7 +132,7 @@ The `web` module in `infra/modules/web.bicep` provisions:
 - The Container App, which serves the API and SPA on port 3000.
 - Entra built-in authentication and an app registration. A federated identity credential lets the managed identity sign in; there is no client secret.
 
-`infra/main.bicep` connects this module to the existing Foundry project and the storage account from stage 5. Bicep passes the endpoints, agent name, and identity configuration directly to the app. If you renamed the agent service's `name` in `azure.yaml`, also update the `agentName` parameter in `infra/main.bicep` to match.
+`infra/main.bicep` connects this module to the existing Foundry project and the storage account from step 5. Bicep passes the endpoints, agent name, and identity configuration directly to the app. If you renamed the agent service's `name` in `azure.yaml`, also update the `agentName` parameter in `infra/main.bicep` to match.
 
 The shared storage module adds the CRM and thread tables plus containers for logos and attachments. In the agent, `engagement/azure_storage.py` seeds missing records and fields without replacing existing values; Azure Table merge writes preserve fields added by either client. `crm_tools.py` exposes customer records to the agent. Chat history and long-term memory are separate from this ledger.
 
@@ -169,7 +169,7 @@ These are infrastructure outputs, not secrets. The web container receives its ru
 
 ## Step 5: Build and deploy the web app
 
-If your deployed agent is still running the stage 5 or 6 code, deploy the updated agent first so chat can use the shared CRM tools. Deploy `web` separately so this step does not create the Stage 8 routine:
+If your deployed agent is still running the step 5 or 6 code, deploy the updated agent first so chat can use the shared CRM tools. Deploy `web` separately so this step does not create the Step 8 routine:
 
 ```powershell
 $env:AZURE_DEV_USER_AGENT = 'microsoft_foundry_skill'
@@ -178,7 +178,7 @@ azd deploy agent-framework-agent-basic-responses --no-prompt
 azd deploy web --no-prompt
 ```
 
-azd builds the web image remotely, pushes it to the web registry, and updates the Container App. The service uses the provisioned managed identity to access Tables, Blobs, and Foundry. If you are using the full sample, the agent deployment can also generate a Teams package. Leave it uninstalled until stage 8.
+azd builds the web image remotely, pushes it to the web registry, and updates the Container App. The service uses the provisioned managed identity to access Tables, Blobs, and Foundry. If you are using the full sample, the agent deployment can also generate a Teams package. Leave it uninstalled until step 8.
 
 Read the deployed URL and open it:
 
@@ -201,7 +201,7 @@ If the hosted ledger has not been seeded, ask the agent to list the accounts fir
 5. Ask "Add a note to Adventure Works that we agreed to review the rollout checklist on Friday." Open the customer's activity again and confirm the new note appears alongside the one created through the web app.
 6. Ask "Run today's engagement review and save the plan." Open **Reviews** and confirm the saved plan is available.
 
-The agent and web app share records, but chat threads are web-app state. Teams conversations remain separate when you add Stage 8.
+The agent and web app share records, but chat threads are web-app state. Teams conversations remain separate when you add Step 8.
 
 Run the local checks again after making changes:
 
@@ -229,6 +229,6 @@ The web deployment adds an Azure Container Registry, Log Analytics workspace, Co
 
 For web-only cleanup, review the resources in `infra/modules/web.bicep` and `infra/modules/web-app-registration.bicep`. Keep the shared storage account and Foundry project: deleting the account would also delete the agent's engagement data and review plans. Don't use `azd down` as a web-only cleanup command.
 
-## Next stage
+## Next step
 
-Stage 8 adds the Teams personal bot and scheduled review routine. See [decision 0005](../decisions/0005-review-surface.md).
+Step 8 adds the Teams personal bot and scheduled review routine. See [decision 0005](../decisions/0005-review-surface.md).

@@ -189,12 +189,6 @@ ol.ea-review > li.ea-review__item--wait { background: var(--ea-wait-surface); }
 .ea-review__item--wait .ea-review__acct::before { background: var(--ea-wait); }
 .ea-review__item--wait .ea-review__next { color: var(--ea-wait-foreground); }
 
-.ea-teams figcaption {
-  margin-top: 0.9rem;
-  font-size: 0.78rem;
-  color: var(--muted-foreground);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .ea-teams__window { animation: ea-rise 900ms var(--ea-ease) 150ms backwards; }
   .ea-review__item { animation: ea-settle 700ms var(--ea-ease) backwards; }

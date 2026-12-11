@@ -21,33 +21,41 @@ def _visible(card) -> str:
     return json.dumps(shown) + json.dumps(titles)
 
 
-def test_card_shows_recipient_subject_and_editable_body():
+def test_card_shows_full_width_read_only_body():
     card = email_card.render(**DRAFT)
     assert card["type"] == "AdaptiveCard" and card["version"] == "1.5"
     facts = {fact["title"]: fact["value"] for fact in card["body"][1]["facts"]}
     assert facts == {"To": "Ana Ruiz <ana@contoso.com>", "Subject": "Renewal recap"}
     body = card["body"][2]
-    assert body["type"] == "Input.Text" and body["id"] == "body" and body["isMultiline"] is True
-    assert body["value"] == "Thanks for today."
+    assert body["type"] == "RichTextBlock" and body["inlines"][0]["text"] == "Thanks for today."
+    assert card["msteams"] == {"width": "Full"}
     assert DRAFT["draft_id"] not in _visible(card)
 
 
-def test_card_saves_or_discards_but_cannot_send():
-    save, discard = email_card.render(**DRAFT)["actions"]
-    assert (save["type"], save["verb"], save["title"]) == ("Action.Execute", email_card.SAVE_VERB, "Save changes")
-    assert save["data"] == {"draftId": DRAFT["draft_id"]} and save["associatedInputs"] == "auto"
-    assert save["fallback"]["type"] == "Action.Submit"
-    assert save["fallback"]["data"] == {"action": email_card.SAVE_VERB, "draftId": DRAFT["draft_id"]}
-    assert (discard["verb"], discard["associatedInputs"]) == (email_card.DISCARD_VERB, "none")
-    assert discard["fallback"]["data"] == {"action": email_card.DISCARD_VERB, "draftId": DRAFT["draft_id"]}
-    assert "send" not in json.dumps(email_card.render(**DRAFT)["actions"]).lower()
+def test_card_has_only_edit_or_done_and_cannot_send():
+    for editing, verb, title, inputs in [
+        (False, email_card.EDIT_VERB, "Edit", "none"),
+        (True, email_card.DONE_VERB, "Done", "auto"),
+    ]:
+        card = email_card.render(**DRAFT, editing=editing)
+        action, = card["actions"]
+        assert (action["type"], action["verb"], action["title"]) == ("Action.Execute", verb, title)
+        assert action["data"] == {"draftId": DRAFT["draft_id"]} and action["associatedInputs"] == inputs
+        assert action["fallback"]["type"] == "Action.Submit"
+        assert action["fallback"]["data"] == {"action": verb, "draftId": DRAFT["draft_id"]}
+        assert "send" not in json.dumps(card["actions"]).lower()
+    container = email_card.render(**DRAFT, editing=True)["body"][2]
+    assert container["minHeight"] == "300px"
+    body = container["items"][0]
+    assert body["type"] == "Input.Text" and body["isMultiline"] and body["height"] == "stretch"
+    assert body["value"] == DRAFT["body"]
 
 
 def test_draft_text_is_escaped_by_json_not_substituted():
     body = 'Quote "this" {{draft_id}} \\ }{ </script>\nSecond line'
     card = email_card.render(**{**DRAFT, "body": body})
-    assert card["body"][2]["value"] == body
-    assert json.loads(json.dumps(card))["body"][2]["value"] == body
+    assert card["body"][2]["inlines"][0]["text"] == body
+    assert json.loads(json.dumps(card))["body"][2]["inlines"][0]["text"] == body
 
 
 @pytest.mark.parametrize(

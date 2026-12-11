@@ -1,12 +1,12 @@
-# Stage 8: Add the Teams bot and daily routine
+# 8. Add the Teams bot and daily routine
 
 **Status:** Implemented, deployed, and tested.
 
-At the end of this stage, you can chat with your hosted agent in a one-to-one Microsoft Teams conversation. The agent can also send a message on request, and a Foundry routine runs the weekday engagement review and sends its summary to that conversation.
+At the end of this step, you can chat with your hosted agent in a one-to-one Microsoft Teams conversation. The agent can also send a message on request, and a Foundry routine runs the weekday engagement review and sends its summary to that conversation.
 
 Each person deploys their own bot and creates their own routine. The Teams chat reference and a short chat history are stored outside the hosted agent session so a routine or a new conversation can use them. Teams history is separate from the web app's chat threads.
 
-This stage assumes the hosted agent and Azure storage from [stage 5](05-deploy-to-foundry.md), memory from [stage 6](06-add-memory.md), and the web app from [stage 7](07-add-web-app.md). The review-surface decision is [0005](../decisions/0005-review-surface.md).
+This step assumes the hosted agent and Azure storage from [step 5](05-deploy-to-foundry.md), memory from [step 6](06-add-memory.md), and the web app from [step 7](07-add-web-app.md). The review-surface decision is [0005](../decisions/0005-review-surface.md).
 
 ## What azd and Foundry provide
 
@@ -28,9 +28,9 @@ The Activity protocol handles Teams messages and proactive sends. The Responses 
 
 ## Before you start
 
-- Complete stages 5 through 7 and select the `hosted` azd environment.
+- Complete steps 5 through 7 and select the `hosted` azd environment.
 - You are signed in with `azd auth login` and `az login`.
-- You can deploy the hosted agent and provision resources in its project resource group. The postdeploy hook grants the agent identity access to storage; stage 5 describes its role requirements.
+- You can deploy the hosted agent and provision resources in its project resource group. The postdeploy hook grants the agent identity access to storage; step 5 describes its role requirements.
 - Your Teams tenant permits personal custom-app uploads. If the **Upload a custom app** option is unavailable, ask your Teams administrator about the tenant's app setup policy.
 - Run commands from the repository root unless a step says otherwise.
 
@@ -66,7 +66,7 @@ protocols:
     version: 2.0.0
 ```
 
-The Bicep storage module declares the `teams` table. If you have already deployed stage 7, `azd provision` adds the table to the existing storage account. It does not create a separate Teams database.
+The Bicep storage module declares the `teams` table. If you have already deployed step 7, `azd provision` adds the table to the existing storage account. It does not create a separate Teams database.
 
 The same service sets the name and descriptions that Teams shows for the app:
 
@@ -215,11 +215,11 @@ uv run ruff check .
 | Routine says the timezone is invalid | Set `timeZone` to a valid IANA identifier such as `America/New_York`; do not use a Windows timezone name or an unresolved `${...}` expression. |
 | `azd ai routine` is unknown | Install `azure.ai.routines` and use an azd version supported by the extension. |
 | Teams does not show **Upload a custom app** | The tenant's Teams app setup policy may block personal sideloading. Ask a Teams administrator to enable it. |
-| Agent deployment fails in the storage hook | Confirm `az login` uses the expected subscription and that the deployer can create role assignments. See [stage 5](05-deploy-to-foundry.md#how-the-agent-gets-access). |
+| Agent deployment fails in the storage hook | Confirm `az login` uses the expected subscription and that the deployer can create role assignments. See [step 5](05-deploy-to-foundry.md#how-the-agent-gets-access). |
 
 ## Costs and cleanup
 
-This stage adds an Azure Bot and Foundry routine to the hosted deployment and one `teams` table to the shared storage account. Agent model calls and routine runs use Foundry resources; storage can incur charges. Review current service pricing for your region and usage.
+This step adds an Azure Bot and Foundry routine to the hosted deployment and one `teams` table to the shared storage account. Agent model calls and routine runs use Foundry resources; storage can incur charges. Review current service pricing for your region and usage.
 
 To stop scheduled runs, disable or delete the routine:
 
@@ -231,6 +231,6 @@ azd ai routine delete daily-review --force
 
 Deleting the `daily-review` service from `azure.yaml` is not enough to remove the remote routine. Removing the Azure Bot requires tearing down the azd deployment resources; do not remove the shared storage account if you need the agent or web app's engagement data.
 
-## Next stage
+## Next step
 
-[Stage 9](09-add-work-context.md) connects Microsoft 365 work context through Work IQ and adds a four-hour work scan. The [polish guide](polish-agent.md) is deferred and has no stage number.
+[Step 9](09-add-work-context.md) connects Microsoft 365 work context through Work IQ and adds a four-hour work scan. The [polish guide](polish-agent.md) is deferred and has no step number.

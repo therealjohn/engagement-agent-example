@@ -45,6 +45,26 @@ button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .6; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.draft-card, .status-card { width: 100%; margin: .75rem 0; overflow-wrap: anywhere; }
+.draft-card { padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius-panel); display: grid; gap: 1rem; }
+.draft-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem 1rem; }
+.draft-facts dt { font-weight: 600; }
+.draft-body { white-space: pre-wrap; user-select: text; }
+.draft-editor { display: block; width: 100%; min-height: 18rem; resize: vertical; padding: .75rem; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--surface); }
+.draft-actions { display: flex; gap: .5rem; }
+.status-card > h3 { font-size: 1.2rem; margin-bottom: .5rem; }
+.status-rows { display: grid; gap: .65rem; margin-top: 1rem; }
+.status-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; padding: 1.1rem; border-radius: var(--radius-panel); background: var(--subtle); }
+.status-customer { display: flex; align-items: baseline; gap: .6rem; }
+.status-dot { flex: 0 0 .65rem; height: .65rem; border-radius: 50%; background: var(--amber-dot); }
+.status-good { background: var(--green-soft); }
+.status-good .status-dot { background: var(--green-dot); }
+.status-attention { background: var(--danger-soft); }
+.status-attention .status-dot { background: var(--danger); }
+.status-detail { display: grid; gap: .45rem; }
+@media (max-width: 520px) {
+  .status-row { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+}
 main:focus { outline: none; }
 svg { flex: 0 0 auto; }
 code, pre { font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: .8125rem; }

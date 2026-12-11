@@ -18,9 +18,9 @@ How should the agent read customer conversations in Microsoft 365, and what may 
 
 ## Decision
 
-Connect [Work IQ](https://learn.microsoft.com/microsoft-365-copilot/extensibility/workiq-overview) through a Foundry OAuth2 connection and toolbox, declared in `azure.yaml` with no condition so `azd up` deploys them. The connection uses a bring-your-own Entra app registration as the OAuth client; its client ID and secret live only in the azd environment and the Foundry connection. The agent calls Work IQ through one function tool, `ask_work_iq`, which opens the toolbox per call and returns a consent link as text when the caller hasn't signed in. Readers who skip this stage remove the three Work IQ services from `azure.yaml`; the agent loads the Work IQ tools only when the toolbox endpoint is set.
+Connect [Work IQ](https://learn.microsoft.com/microsoft-365-copilot/extensibility/workiq-overview) through a Foundry OAuth2 connection and toolbox, declared in `azure.yaml` with no condition so `azd up` deploys them. The connection uses a bring-your-own Entra app registration as the OAuth client; its client ID and secret live only in the azd environment and the Foundry connection. The agent calls Work IQ through one function tool, `ask_work_iq`, which opens the toolbox per call and returns a consent link as text when the caller hasn't signed in. Readers who skip this step remove the three Work IQ services from `azure.yaml`; the agent loads the Work IQ tools only when the toolbox endpoint is set.
 
-A `work-scan` routine runs every four hours on weekdays with the creator's identity. It may create or complete follow-ups only through dedicated tools that require evidence and a source key, skip handled sources, and cap new follow-ups per scan. Email is draft-only. Reminders go through the stage 8 Teams message tool.
+A `work-scan` routine runs every four hours on weekdays with the creator's identity. It may create or complete follow-ups only through dedicated tools that require evidence and a source key, skip handled sources, and cap new follow-ups per scan. Email is draft-only. Reminders go through the step 8 Teams message tool.
 
 ## Options considered
 
@@ -30,7 +30,7 @@ A `work-scan` routine runs every four hours on weekdays with the creator's ident
 | Microsoft Graph with application permissions | Rejected. Tenant-wide mail and chat access is far broader than one person's agent needs, and transcripts would require separate parsing. |
 | Microsoft Graph with delegated permissions | Not chosen. It needs several scopes and per-workload code for search and transcripts that Work IQ already provides. |
 | Attach the toolbox directly as an agent tool | Rejected. Foundry connects it at the start of every turn, so a caller without consent loses the whole turn. |
-| Reuse the stage 8 Teams bot identity as the OAuth client | Rejected. azd binds the bot to the agent instance identity, which can't hold a client secret or web redirect URI. |
+| Reuse the step 8 Teams bot identity as the OAuth client | Rejected. azd binds the bot to the agent instance identity, which can't hold a client secret or web redirect URI. |
 | Create the connection in the Foundry portal | Rejected. azd declares the same OAuth2 fields, so one `azd up` deploys the connection, toolbox, agent, and routine. The portal is used only to read the connection's redirect URL. |
 | Let the scan send email | Rejected. Drafts keep a person between Microsoft 365 content and any customer-facing message. |
 

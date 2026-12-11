@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Build an opinionated Microsoft Foundry example that teaches persistent-agent engineering and can be adapted for real use. Readers should be able to follow the implementation stages or start with the completed example.
+Build an opinionated Microsoft Foundry example that teaches persistent-agent engineering and can be adapted for real use. Readers should be able to follow the implementation steps or start with the completed example.
 
 The technology-agnostic [design guide](persistent-agents-guide.md) explains the underlying patterns. This project will demonstrate selected patterns in a concrete Microsoft implementation.
 
@@ -38,9 +38,9 @@ This lifecycle is a design example, not implemented behavior.
 
 ## First working version: daily engagement review
 
-The first version that does useful work is a daily engagement review (build-along stage 2). It reads priority accounts, telemetry signals, and open commitments, then produces a plan you review: which conversations need attention, why, and the proposed next step, or an explicit reason to wait.
+The first version that does useful work is a daily engagement review (build-along step 2). It reads priority accounts, telemetry signals, and open commitments, then produces a plan you review: which conversations need attention, why, and the proposed next step, or an explicit reason to wait.
 
-It doesn't send messages or schedule meetings. Delivery in Teams, outreach, scheduling, and follow-through across days come in later stages, each with explicit approval rules. See the [build-along overview](build/README.md) for the full sequence.
+It doesn't send messages or schedule meetings. Delivery in Teams, outreach, scheduling, and follow-through across days come in later steps, each with explicit approval rules. See the [build-along overview](build/README.md) for the full sequence.
 
 ## Decisions
 
@@ -52,8 +52,8 @@ Decisions are recorded in [decision records](decisions/README.md).
 | Engagement state store | [Accepted](decisions/0002-engagement-state-store.md) |
 | Model access | [Accepted](decisions/0003-model-access.md) |
 | Documentation site | [Accepted](decisions/0004-documentation-site.md) |
-| Data sources: telemetry, CRM, account-manager input | [Stage 3](build/03-use-private-data.md) uses local data entry or file exports. Live integrations remain open. |
+| Data sources: telemetry, CRM, account-manager input | [Step 3](build/03-use-private-data.md) uses local data entry or file exports. Live integrations remain open. |
 | Review surface: where you read and approve the plan | [Accepted: Teams](decisions/0005-review-surface.md) |
-| Microsoft 365 actions and identity: mail and calendar | Open; decided before stage 9 |
+| Microsoft 365 actions and identity: mail and calendar | Open; decided before step 9 |
 
 For each decision, document the requirement, alternatives, selected approach, trade-offs, and evidence from testing. Don't add services only to demonstrate them.

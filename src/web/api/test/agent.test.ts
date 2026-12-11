@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { itemsToMessages, mapStream, type AgentEvent } from '../src/agent.js';
+import { readFileSync } from 'node:fs';
+import { displayCard, itemsToMessages, mapStream, splitToolOutput, type AgentEvent } from '../src/agent.js';
 
 async function collect(events: Record<string, unknown>[]): Promise<AgentEvent[]> {
   const out: AgentEvent[] = [];
@@ -94,6 +95,38 @@ describe('meeting proposal cards', () => {
     expect(call.card).toEqual(card);
     const [event] = await collect([{ type: 'response.output_item.done', item: { type: 'function_call_output', call_id: 'c1', output: envelope(card) } }]);
     expect(event).toMatchObject({ output: 'Sent a proposal card.', card });
+  });
+
+  describe('email and status cards', () => {
+    const template = (name: string) => JSON.parse(readFileSync(
+      new URL(`../../../agent-framework-agent-basic-responses/cards/${name}.json`, import.meta.url), 'utf8',
+    ).replaceAll('{{draft_id}}', 'draft-0123456789ab'));
+
+    it.each(['email-draft', 'status-update'])('accepts the real %s template in history and streaming', async name => {
+      const card = template(name);
+      const output = JSON.stringify({ message: 'Ready.', adaptive_card: card });
+      expect(splitToolOutput(output)).toEqual({ output: 'Ready.', card });
+      const calls = itemsToMessages([
+        { type: 'function_call', call_id: 'c1', name: 'show_status_update', arguments: '{}' },
+        { type: 'function_call_output', call_id: 'c1', output },
+      ])[0]!.toolCalls!;
+      expect(calls[0]!.card).toEqual(card);
+      expect(await collect([
+        { type: 'response.output_item.done', item: { type: 'function_call_output', call_id: 'c1', output } },
+      ])).toContainEqual(expect.objectContaining({ type: 'tool', card, output: 'Ready.' }));
+    });
+
+    it('rejects invalid draft ids, malformed status columns, and unknown cards', () => {
+      const email = template('email-draft');
+      email.actions[0].data.draftId = 'email-drafts';
+      const status = template('status-update');
+      status.body[2].items[0].columns = [];
+      const wrongSummary = template('status-update');
+      wrongSummary.body[2].items[0].columns[1].items[1] = { type: 'TextBlock', text: 'Not a rich text block' };
+      for (const bad of [email, status, wrongSummary, { type: 'AdaptiveCard', id: 'unknown', body: [] }]) {
+        expect(displayCard(bad)).toBeUndefined();
+      }
+    });
   });
 
   it('drops malformed or unsafe cards and leaves other outputs alone', () => {

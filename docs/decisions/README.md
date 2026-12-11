@@ -20,4 +20,4 @@ Status values:
 - Verified: implemented and tested in the sample.
 - Superseded: replaced by a later record, which is linked.
 
-Decisions not yet recorded: telemetry and CRM data sources, Microsoft 365 actions beyond drafts (sending mail and scheduling), and evaluation approach. They will be added when the stage that needs them is designed.
+Decisions not yet recorded: telemetry and CRM data sources, Microsoft 365 actions beyond drafts (sending mail and scheduling), and evaluation approach. They will be added when the step that needs them is designed.

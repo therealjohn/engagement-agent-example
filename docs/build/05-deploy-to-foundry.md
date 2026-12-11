@@ -1,8 +1,8 @@
-# Stage 5: Deploy the agent to Foundry
+# 5. Deploy the agent to Foundry
 
 **Status:** Guide written. Not yet deployed and tested end to end.
 
-At the end of this stage, the agent from stage 4 runs as a hosted agent in your Foundry project. Its accounts, signals, commitments, and follow-ups live in Azure Table Storage, and its review plans live in Azure Blob Storage. azd creates the storage account, deploys the agent, and grants the agent's identity access to the storage. You check the result remotely with `azd ai agent invoke` and the Azure CLI.
+At the end of this step, the agent from step 4 runs as a hosted agent in your Foundry project. Its accounts, signals, commitments, and follow-ups live in Azure Table Storage, and its review plans live in Azure Blob Storage. azd creates the storage account, deploys the agent, and grants the agent's identity access to the storage. You check the result remotely with `azd ai agent invoke` and the Azure CLI.
 
 You deploy from a new azd environment named `hosted`. Your local environment, `src-dev`, keeps using the private folder on your machine. Both environments use the same Foundry project and model deployment.
 
@@ -18,7 +18,7 @@ The agent's ledger must outlive any session, so the hosted agent keeps it in a s
 | Accepted follow-ups | SQLite under `ENGAGEMENT_DATA_ROOT\state` | Table `followups` |
 | Review plans | Markdown under `ENGAGEMENT_DATA_ROOT\output` | Blob container `plans` |
 
-`ENGAGEMENT_STORAGE=azure` selects the Azure backend. Without it, the agent uses the local files, so stage 2 to 4 keep working unchanged.
+`ENGAGEMENT_STORAGE=azure` selects the Azure backend. Without it, the agent uses the local files, so steps 2 to 4 keep working unchanged.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ flowchart LR
     s2[Session B or routine] --- agent
 ```
 
-The first time the hosted agent reads empty tables, it copies the synthetic sample data from a `seed` folder deployed with the code. Only synthetic data is deployed. Keep the private data from stage 3 on your machine.
+The first time the hosted agent reads empty tables, it copies the synthetic sample data from a `seed` folder deployed with the code. Only synthetic data is deployed. Keep the private data from step 3 on your machine.
 
 Each person who uses this sample deploys their own agent and storage account, so all data in one deployment belongs to one owner. See [decision 0002](../decisions/0002-engagement-state-store.md).
 
@@ -40,7 +40,7 @@ Foundry gives each hosted agent its own Microsoft Entra identity when you deploy
 
 ## Before you start
 
-- Complete stage 4. From `src\agent-framework-agent-basic-responses`, `uv run pytest -q` passes.
+- Complete step 4. From `src\agent-framework-agent-basic-responses`, `uv run pytest -q` passes.
 - Your local azd environment `src-dev` works with `azd ai agent run`.
 - You're signed in to both tools with the same account: `azd auth login` and `az login`. The hook uses the Azure CLI.
 - You have **Owner** or **User Access Administrator** on the resource group that contains your Foundry project. azd needs it to create role assignments on the storage account.
@@ -248,7 +248,7 @@ How it works:
 - `load` reads all three tables. When `accounts` is empty and `ENGAGEMENT_SEED_DIR` is set, it copies the seed JSON into the tables and returns it. A relative seed path is resolved against the service folder, so `seed` means the folder from step 1 wherever the code runs.
 - `save` upserts every record. The agent's tools only add and update records, so nothing is deleted.
 - Azure Tables don't store `None` values. `_to_entity` leaves them out, and `_from_entity` reads a missing property as `None` or the field's default.
-- `TableFollowUpStore` implements the same `FollowUpStore` interface as `SQLiteFollowUpStore` from stage 4, so the review logic doesn't change.
+- `TableFollowUpStore` implements the same `FollowUpStore` interface as `SQLiteFollowUpStore` from step 4, so the review logic doesn't change.
 - `write_plan` uploads `plan-YYYY-MM-DD.md` to the `plans` container, replacing an earlier plan for the same date, and returns the blob's URL.
 - `DefaultAzureCredential` uses the agent's identity when the code runs in Foundry, and your `az login` account when you run it locally.
 
@@ -522,7 +522,7 @@ uv run pytest -q
 cd ..\..
 ```
 
-All tests pass, including the five new ones. The stage 2 to 4 tests still pass because they don't set `ENGAGEMENT_STORAGE`.
+All tests pass, including the five new ones. The tests from steps 2 to 4 still pass because they don't set `ENGAGEMENT_STORAGE`.
 
 ## Step 6: Put the Foundry infrastructure on disk
 
@@ -787,7 +787,7 @@ azd env get-value FOUNDRY_PROJECT_ENDPOINT
 
 `hosted` is marked as the default, `ENGAGEMENT_STORAGE` is `azure`, and the project endpoint is the same as in `src-dev`.
 
-To work locally with your private data again, run `azd env select src-dev`. Every `azd` command in the rest of this stage uses `hosted`.
+To work locally with your private data again, run `azd env select src-dev`. Every `azd` command in the rest of this step uses `hosted`.
 
 ## Step 10: Create the storage and try it locally
 
@@ -917,7 +917,7 @@ Role assignments can take a few minutes to apply. If the first reply mentions `A
 
 ## Costs and cleanup
 
-The agent version doesn't cost anything while no session is running. Sessions use compute while they're active and are suspended after the idle timeout (15 minutes by default). Each invoke uses the model deployment from stage 1. A Standard LRS storage account with this little data costs a few cents a month; see [Azure Storage pricing](https://azure.microsoft.com/pricing/details/storage/tables/).
+The agent version doesn't cost anything while no session is running. Sessions use compute while they're active and are suspended after the idle timeout (15 minutes by default). Each invoke uses the model deployment from step 1. A Standard LRS storage account with this little data costs a few cents a month; see [Azure Storage pricing](https://azure.microsoft.com/pricing/details/storage/tables/).
 
 To start again from the seed data, delete the table rows or the storage account. To remove the storage account completely:
 
@@ -929,4 +929,4 @@ Don't run `azd down` to remove only the storage. It removes resources in the env
 
 ## What's next
 
-[Stage 6](06-add-memory.md) gives the agent memory of your instructions, preferences, and follow-up outcomes, kept outside the session like the ledger. Stage 7 then publishes the agent to Teams, where a conversation and a later routine see the same accounts, follow-ups, and memories.
+[Step 6](06-add-memory.md) gives the agent memory of your instructions, preferences, and follow-up outcomes, kept outside the session like the ledger. [Step 8](08-add-teams.md) adds Teams, where a conversation and a later routine see the same accounts, follow-ups, and memories.

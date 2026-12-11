@@ -1,10 +1,10 @@
-# Stage 1: Set up your workspace
+# 1. Set up your workspace
 
 **Status:** Written; not yet tested end to end. Please report steps that differ from what you see.
 
 ## Goal
 
-At the end of this stage you have:
+At the end of this step you have:
 
 - The repository cloned and the command-line tools signed in.
 - A private data folder outside the repository for real customer data, agent state, and generated output.
@@ -19,7 +19,7 @@ No application code runs yet. These steps are the same for the agent runtime cho
 - [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli).
 - [Azure Developer CLI (`azd`)](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd), version 1.37.0 or later.
 
-You'll set up Python in stage 2.
+You'll set up Python in step 2.
 
 ## Step 1: Clone the repository
 
@@ -44,7 +44,7 @@ DATA_ROOT="$HOME/persistent-agents-data"
 mkdir -p "$DATA_ROOT/inputs" "$DATA_ROOT/state" "$DATA_ROOT/output"
 ```
 
-Set `ENGAGEMENT_DATA_ROOT` so later stages can find it. To persist it for your user account in PowerShell:
+Set `ENGAGEMENT_DATA_ROOT` so later steps can find it. To persist it for your user account in PowerShell:
 
 ```powershell
 [Environment]::SetEnvironmentVariable("ENGAGEMENT_DATA_ROOT", $dataRoot, "User")
@@ -52,7 +52,7 @@ Set `ENGAGEMENT_DATA_ROOT` so later stages can find it. To persist it for your u
 
 Open a new terminal afterward so the variable is loaded. In Bash, add `export ENGAGEMENT_DATA_ROOT="$HOME/persistent-agents-data"` to your shell profile.
 
-Shell commands use this variable to find the folder. After scaffolding in [stage 2](02-run-daily-review.md#step-1-scaffold-the-agent-project), you'll also save the path in the selected `azd` environment so the local agent can find it.
+Shell commands use this variable to find the folder. After scaffolding in [step 2](02-run-daily-review.md#step-1-scaffold-the-agent-project), you'll also save the path in the selected `azd` environment so the local agent can find it.
 
 See [configuration](../reference/configuration.md) for the full layout and the [private data boundary](../private-data.md) for what this separation does and doesn't protect.
 
@@ -71,7 +71,7 @@ az account set --subscription "<subscription-id>"
 
 ## Step 4: Install the Foundry extension for `azd`
 
-Later stages use it to run and deploy the agent.
+Later steps use it to run and deploy the agent.
 
 ```powershell
 azd extension install microsoft.foundry
@@ -86,11 +86,11 @@ If you already have a Foundry project with a chat model that supports tool calli
 
 1. Open [Microsoft Foundry](https://ai.azure.com/nextgen) and make sure the **New Foundry** toggle is on.
 2. Create a project. Choose a region that supports hosted agents and routines; check [Quotas, limits, and regional support](https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions) first.
-3. Deploy a general-purpose chat model that supports tool calling. Stage 2 covers the model choice for the sample.
+3. Deploy a general-purpose chat model that supports tool calling. Step 2 covers the model choice for the sample.
 
-Note the **model deployment name**, which can differ from the model name. In stage 2, you'll [scaffold the sample with `azd ai agent init`](https://learn.microsoft.com/azure/foundry/agents/how-to/init-agent-project), select your existing project, and use the deployment name to reuse your model. The scaffold and the local `azd` environment supply the Foundry settings. You don't need a separate settings file in the private data folder.
+Note the **model deployment name**, which can differ from the model name. In step 2, you'll [scaffold the sample with `azd ai agent init`](https://learn.microsoft.com/azure/foundry/agents/how-to/init-agent-project), select your existing project, and use the deployment name to reuse your model. The scaffold and the local `azd` environment supply the Foundry settings. You don't need a separate settings file in the private data folder.
 
-There are no manual role assignments in this stage. Your account needs access to use the model now. When you [provision and deploy the hosted agent with `azd`](https://learn.microsoft.com/azure/foundry/agents/how-to/deploy-hosted-agent), it handles the standard deployment role assignments, provided your account has the required deployment permissions.
+There are no manual role assignments in this step. Your account needs access to use the model now. When you [provision and deploy the hosted agent with `azd`](https://learn.microsoft.com/azure/foundry/agents/how-to/deploy-hosted-agent), it handles the standard deployment role assignments, provided your account has the required deployment permissions.
 
 ## Check your work
 
@@ -102,7 +102,7 @@ There are no manual role assignments in this stage. Your account needs access to
     $data.StartsWith($repo, [StringComparison]::OrdinalIgnoreCase)
     ```
 
-2. The model responds. In the Foundry portal, open the model deployment's playground and send a short message. A response confirms the deployment works and your account can use it. Stage 2 repeats this check from code with your Entra ID sign-in.
+2. The model responds. In the Foundry portal, open the model deployment's playground and send a short message. A response confirms the deployment works and your account can use it. Step 2 repeats this check from code with your Entra ID sign-in.
 
 ## Troubleshooting
 
@@ -117,8 +117,8 @@ There are no manual role assignments in this stage. Your account needs access to
 
 A Foundry project has no standing charge of its own; model usage is billed per use. Check the pricing for the model you deploy.
 
-To remove everything created in this stage, delete the resource group that contains the Foundry resource, and delete your private data folder. Deleting the folder doesn't delete anything stored in Azure.
+To remove everything created in this step, delete the resource group that contains the Foundry resource, and delete your private data folder. Deleting the folder doesn't delete anything stored in Azure.
 
 ## Next
 
-Continue with [stage 2: Run a daily review on sample data](02-run-daily-review.md), which follows the [Agent runtime](../decisions/0001-agent-runtime.md) and [Review surface](../decisions/0005-review-surface.md) decisions.
+Continue to step 2, [Run a daily review on sample data](02-run-daily-review.md), which follows the [Agent runtime](../decisions/0001-agent-runtime.md) and [Review surface](../decisions/0005-review-surface.md) decisions.

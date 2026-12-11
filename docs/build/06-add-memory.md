@@ -1,16 +1,16 @@
-# Stage 6: Add Foundry memory
+# 6. Add Foundry memory
 
 **Status:** Implemented. The Foundry backend has been exercised against the live service from a local process; the hosted Foundry-memory path still needs an end-to-end check. The optional Empirical backend was tested locally and on the hosted agent.
 
-At the end of this stage, the agent uses [Foundry memory](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory) (preview) to retain standing instructions, preferences, lessons, and outcomes between sessions. A new review can use that context without depending on an earlier conversation's filesystem or history.
+At the end of this step, the agent uses [Foundry memory](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory) (preview) to retain standing instructions, preferences, lessons, and outcomes between sessions. A new review can use that context without depending on an earlier conversation's filesystem or history.
 
-Foundry memory is the main build-along path. To use another service afterward, follow [Use another memory service](other-memory-services.md), which uses Empirical as the example. Neither guide changes the engagement ledger from stage 5.
+Foundry memory is the main build-along path. To use another service afterward, follow [Use another memory service](other-memory-services.md), which uses Empirical as the example. Neither guide changes the engagement ledger from step 5.
 
 ## Memory and the ledger
 
 | Data | Store |
 |---|---|
-| Customers, signals, commitments, accepted follow-ups, and review plans | The authoritative engagement ledger from stage 5 |
+| Customers, signals, commitments, accepted follow-ups, and review plans | The authoritative engagement ledger from step 5 |
 | Standing instructions, preferences, lessons, and outcomes described in conversation | Foundry memory |
 | Messages in the current conversation | Conversation/session history |
 
@@ -62,7 +62,7 @@ Use synthetic data first. Foundry memory stores entries in your project, but the
 
 ## Before you start
 
-- Complete [stage 5](05-deploy-to-foundry.md). The hosted agent and its ledger work.
+- Complete [step 5](05-deploy-to-foundry.md). The hosted agent and its ledger work.
 - Have a compatible chat deployment and an embedding deployment in the Foundry project.
 - Be signed in with `azd auth login` and `az login`.
 - Have permission to create role assignments on the Foundry account and to use memory-store operations in the project.
@@ -133,7 +133,7 @@ Role propagation can take several minutes. This module grants model access to th
 
 ## Step 3: Use the sample's memory implementation
 
-The implementation is already included in `src/agent-framework-agent-basic-responses/engagement/memory.py`. If building along from stage 5, add that module and the memory tests from the sample. Keep the provider-independent interface even when only Foundry is enabled.
+The implementation is already included in `src/agent-framework-agent-basic-responses/engagement/memory.py`. If building along from step 5, add that module and the memory tests from the sample. Keep the provider-independent interface even when only Foundry is enabled.
 
 `FoundryMemory` uses `azure-ai-projects` and `azure-identity`, already installed through the sample's Foundry packages. Its operations are:
 
@@ -149,7 +149,7 @@ The implementation is already included in `src/agent-framework-agent-basic-respo
 
 ## Step 4: Wire it into the agent
 
-The sample's `main.py` already contains the wiring. Starting from the stage 5 agent, import `memory`, then load the configured backend before constructing the agent:
+The sample's `main.py` already contains the wiring. Starting from the step 5 agent, import `memory`, then load the configured backend before constructing the agent:
 
 ```python
 memory_backend = memory.get_backend()
@@ -275,4 +275,4 @@ Disabling memory does not delete the store. Delete individual test entries throu
 
 ## What's next
 
-Continue to [stage 7: Add the web app](07-add-web-app.md). To explore a different provider without changing the agent's memory tools or recall policy, use [another memory service](other-memory-services.md).
+Continue to step 7, [Add the web app](07-add-web-app.md). To explore a different provider without changing the agent's memory tools or recall policy, use [another memory service](other-memory-services.md).

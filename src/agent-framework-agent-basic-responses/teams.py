@@ -12,6 +12,7 @@ the owner.
 import json
 import logging
 import re
+from contextvars import ContextVar
 from typing import Annotated
 
 from agent_framework import Agent, Message, tool
@@ -44,6 +45,7 @@ HISTORY_LIMIT = 20
 TEXT_LIMIT = 2000
 ADAPTIVE_CARD = "application/vnd.microsoft.card.adaptive"
 MESSAGE_RESPONSE = "application/vnd.microsoft.activity.message"
+_in_teams_turn: ContextVar[bool] = ContextVar("in_teams_turn", default=False)
 REQUEST_ID = re.compile(r"meeting-[0-9a-f]{24}")
 # Card actions are routed here whatever their name, so unsupported ones get a clear reply.
 ANY_ACTION = re.compile(r".*")
@@ -113,8 +115,12 @@ async def answer(agent: Agent, text: str, activity_id: str | None = None) -> str
     messages = [Message(item["role"], [item["text"]]) for item in load_history()]
     messages.append(Message("user", [text]))
     # Tools read the activity ID server-side; it never enters the prompt.
-    with work_context.source_activity(activity_id):
-        response = await agent.run(messages)
+    token = _in_teams_turn.set(True)
+    try:
+        with work_context.source_activity(activity_id):
+            response = await agent.run(messages)
+    finally:
+        _in_teams_turn.reset(token)
     reply = (response.text or "").strip() or "I don't have a reply for that."
     append_history(("user", text), ("assistant", reply))
     return reply
@@ -150,13 +156,23 @@ def attach(app: AgentApplication, agent: Agent) -> None:
         reply = handle_card_action(value.action.verb, data)
         if reply is None:
             return AdaptiveCardInvokeResponse(status_code=200)
+        if isinstance(reply, dict):
+            return AdaptiveCardInvokeResponse(status_code=200, type=ADAPTIVE_CARD, value=reply)
         return AdaptiveCardInvokeResponse(status_code=200, type=MESSAGE_RESPONSE, value=reply)
 
     # Action.Submit fallback for clients without Action.Execute. It outranks on_message.
     @app.adaptive_card.action_submit(ANY_ACTION, submit_filter="action", rank=RouteRank.FIRST)
     async def on_card_submit(context: TurnContext, state: TurnState, data):
+        if data.get("action") in (email_card.EDIT_VERB, email_card.DONE_VERB) and not context.activity.reply_to_id:
+            await context.send_activity("I couldn't update that card because its message id is missing. Nothing changed.")
+            return
         reply = handle_card_action(data.get("action"), data)
-        if reply is not None:
+        if isinstance(reply, dict):
+            await context.update_activity(Activity(
+                type=ActivityTypes.message, id=context.activity.reply_to_id,
+                attachments=[Attachment(content_type=ADAPTIVE_CARD, content=reply)],
+            ))
+        elif reply is not None:
             await context.send_activity(reply)
 
     @app.error
@@ -165,14 +181,13 @@ def attach(app: AgentApplication, agent: Agent) -> None:
         await context.send_activity("Sorry, something went wrong. Try again in a moment.")
 
 
-def handle_card_action(action: str | None, data) -> str | None:
+def handle_card_action(action: str | None, data) -> str | dict | None:
     """Apply a card action. Return the reply, or None when nothing should be sent.
 
-    Meeting proposal cards can be dismissed. Email draft cards can save an edited
-    body or be discarded; neither action sends email. Each change is persisted
-    before the reply exists, and a repeated dismissal or discard returns None.
+    Meeting proposals can be dismissed. Email drafts return a replacement card
+    for Edit/Done. Older cards' save/discard actions remain supported.
     """
-    if action in (email_card.SAVE_VERB, email_card.DISCARD_VERB):
+    if action in (email_card.SAVE_VERB, email_card.DISCARD_VERB, email_card.EDIT_VERB, email_card.DONE_VERB):
         return _handle_draft_action(action, data)
     if action != meeting_card.DISMISS_VERB:
         return "That card action isn't supported, so nothing changed."
@@ -190,10 +205,28 @@ def handle_card_action(action: str | None, data) -> str | None:
     return DISMISSED
 
 
-def _handle_draft_action(action: str, data) -> str | None:
+def _handle_draft_action(action: str, data) -> str | dict | None:
     draft_id = data.get("draftId") if isinstance(data, dict) else None
     if not isinstance(draft_id, str) or not email_card.DRAFT_ID.fullmatch(draft_id):
         return "That card is missing its email draft, so nothing changed."
+    if action in (email_card.EDIT_VERB, email_card.DONE_VERB):
+        draft = work_context.read_draft(draft_id)
+        if draft is None:
+            return "I couldn't find that email draft, so nothing changed."
+        if draft.get("status") != "draft":
+            return "That draft is already closed, so nothing changed."
+        if action == email_card.DONE_VERB:
+            body = data.get("body")
+            if not isinstance(body, str):
+                return "That card didn't include the draft body, so nothing changed."
+            outcome, message = work_context.edit_draft(draft_id, body=body)
+            if outcome != "updated":
+                return message
+            draft = work_context.read_draft(draft_id)
+        return email_card.render(
+            draft_id=draft_id, to=draft["to"], subject=draft["subject"],
+            body=draft["body"], editing=action == email_card.EDIT_VERB,
+        )
     if action == email_card.DISCARD_VERB:
         outcome = work_context.discard_draft(draft_id)
         if outcome == "missing":
@@ -224,6 +257,16 @@ async def send_card(card: dict, summary: str) -> None:
     attachment = Attachment(content_type=ADAPTIVE_CARD, content=card)
     await _send_activity(Activity(type=ActivityTypes.message, summary=summary, attachments=[attachment]))
     append_history(("assistant", summary))
+
+
+async def present_card(card: dict, summary: str, *, send_to_teams: bool = False) -> str:
+    """Return a web card and deliver it to Teams only for a Teams turn or an explicit request."""
+    if send_to_teams or _in_teams_turn.get():
+        try:
+            await send_card(card, summary)
+        except TeamsNotConnected as error:
+            return json.dumps({"message": f"Not sent to Teams: {error}", "adaptive_card": card})
+    return json.dumps({"message": summary, "adaptive_card": card})
 
 
 async def _send_activity(activity: Activity) -> None:
@@ -259,8 +302,7 @@ async def send_meeting_proposal(request_id: MeetingRequestId) -> str:
 
 @tool(approval_mode="never_require")
 async def show_email_draft(draft_id: DraftId) -> str:
-    """Show the user a saved email draft in Teams as a review card where they can edit the body or
-    discard it. The card can't send email, and showing it never sends the draft."""
+    """Show a saved draft in Teams and web, read-only with Edit/Done. Never sends email."""
     draft = work_context.read_draft(draft_id)
     if draft is None:
         return f"No draft with id {draft_id!r}; nothing was shown."
@@ -270,9 +312,6 @@ async def show_email_draft(draft_id: DraftId) -> str:
         card = email_card.render(
             draft_id=draft_id, to=draft["to"], subject=draft.get("subject", ""), body=draft.get("body", "")
         )
-        await send_card(card, f"Email draft for review: {' '.join(draft.get('subject', '').split())}")
     except email_card.EmailCardError as error:
         return f"Not shown: {error}"
-    except TeamsNotConnected as error:
-        return f"Not shown: {error}"
-    return "Showed the draft in Teams for review. Nothing was sent."
+    return await present_card(card, "Email draft ready for review. No email was sent.", send_to_teams=True)

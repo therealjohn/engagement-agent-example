@@ -4,8 +4,8 @@
 
 Values are placed into the parsed template, never into its raw text, so quotes,
 braces and placeholders in a draft stay literal and JSON serialization does the
-escaping. The card can save an edited body or discard the draft. It has no send
-action: the agent has no mail-send permission.
+escaping. Edit and Done replace the card; Done persists the body. There is no
+send action: the agent has no mail-send permission.
 """
 
 import copy
@@ -14,6 +14,10 @@ import re
 from pathlib import Path
 
 TEMPLATE_PATH = Path(__file__).resolve().parent / "cards" / "email-draft.json"
+EDIT_TEMPLATE_PATH = TEMPLATE_PATH.with_name("email-draft-edit.json")
+EDIT_VERB = "editEmailDraft"
+DONE_VERB = "doneEmailDraft"
+# Older cards already in chat retain their original actions.
 SAVE_VERB = "saveEmailDraft"
 DISCARD_VERB = "discardEmailDraft"
 DRAFT_ID = re.compile(r"draft-[0-9a-f]{12}")
@@ -33,7 +37,10 @@ def load_template(path: Path = TEMPLATE_PATH) -> dict:
         raise EmailCardError(f"The email draft card template is missing: {path}") from error
 
 
-def render(*, draft_id: str, to: list[str], subject: str, body: str, template_path: Path = TEMPLATE_PATH) -> dict:
+def render(
+    *, draft_id: str, to: list[str], subject: str, body: str,
+    editing: bool = False, template_path: Path | None = None,
+) -> dict:
     """Return the draft card. Raise EmailCardError for a missing or invalid detail."""
     if not DRAFT_ID.fullmatch(draft_id or ""):
         raise EmailCardError("The email draft card needs a valid draft id.")
@@ -48,7 +55,8 @@ def render(*, draft_id: str, to: list[str], subject: str, body: str, template_pa
         raise EmailCardError(f"The email draft card needs: {', '.join(missing)}.")
     if len(values["body"]) > BODY_LIMIT:
         raise EmailCardError(f"The draft body is longer than {BODY_LIMIT} characters.")
-    return _fill(copy.deepcopy(load_template(template_path)), values)
+    path = template_path or (EDIT_TEMPLATE_PATH if editing else TEMPLATE_PATH)
+    return _fill(copy.deepcopy(load_template(path)), values)
 
 
 def _fill(node, values: dict):

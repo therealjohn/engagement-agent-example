@@ -18,7 +18,7 @@ The requirements come from the [project definition](../project-definition.md) an
 | Structured state that outlives any conversation | Accounts, opportunities, commitments, owners, and next-action dates must be queryable, correctable, and deletable. A chat transcript is not a ledger. |
 | Approval enforced by code | Sending email or booking a meeting must wait for your approval even if the model asks to proceed. Instructions alone can't guarantee that. |
 | Same code runs on synthetic and private data | You test with real customers from a private data folder; the public sample uses fixtures. See [private data](../private-data.md). |
-| Local development first | Each stage should be testable on your machine before anything is deployed. |
+| Local development first | Each step should be testable on your machine before anything is deployed. |
 | Later: act in Microsoft 365 | Drafting email and scheduling calls eventually need mail and calendar access. |
 
 ## Options evaluated
@@ -97,15 +97,15 @@ Why it isn't required now:
 
 - It needs an Agent 365 license and a global administrator to enable it, which many readers of a public sample won't have.
 - Activity data moves from the Foundry resource's region to the Entra tenant's geography. That matters when customer data is involved and should be a deliberate choice.
-- The first stages draft plans for your review; they don't act in Microsoft 365.
+- The first steps draft plans for your review; they don't act in Microsoft 365.
 
-When to revisit: at the outreach and scheduling stages. The agent will need a way to send mail and book meetings with no user signed in. The candidates are drafts you send yourself, delegated access when you invoke the agent interactively, or a personal autopilot with its own mailbox. Choosing a hosted agent now keeps all three open.
+When to revisit: at the outreach and scheduling steps. The agent will need a way to send mail and book meetings with no user signed in. The candidates are drafts you send yourself, delegated access when you invoke the agent interactively, or a personal autopilot with its own mailbox. Choosing a hosted agent now keeps all three open.
 
 ## Decision
 
 Build the agent as a **Foundry hosted agent using Microsoft Agent Framework in Python**, started daily by a **Foundry routine**. Keep engagement state in our own database. Use the Foundry playground with a prompt agent only for prompt experiments; don't ship it as the runtime. Don't require Agent 365 for the sample; document it as an optional governance and Microsoft 365 identity layer.
 
-During local development the agent runs as an ordinary Python process against a Foundry model deployment, so stages can be tested before anything is deployed.
+During local development the agent runs as an ordinary Python process against a Foundry model deployment, so steps can be tested before anything is deployed.
 
 Python was chosen because Agent Framework hosting, the Foundry samples for hosted agents, and data handling for telemetry fixtures are all well supported in it. C# is supported by Agent Framework and is a reasonable alternative if you adapt the sample.
 
@@ -114,7 +114,7 @@ Python was chosen because Agent Framework hosting, the Foundry samples for hoste
 - The sample includes application code, a container or code package, and deployment definitions (`azd`).
 - Approval and state rules are enforced in code and can be unit-tested without a model.
 - A daily cadence means each run must be cheap and quiet: it should report only what changed or needs action, not repeat the full plan every day. See [0005](0005-review-surface.md).
-- Readers without Agent 365 can complete every stage. Readers with it can publish the same hosted agent later.
+- Readers without Agent 365 can complete every step. Readers with it can publish the same hosted agent later.
 
 ## To verify during the build
 

@@ -1,0 +1,50 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "id": "email-draft",
+  "msteams": { "width": "Full" },
+  "body": [
+    { "type": "TextBlock", "text": "Email draft", "weight": "Bolder", "size": "Medium", "wrap": true },
+    {
+      "type": "FactSet",
+      "facts": [
+        { "title": "To", "value": "{{recipients}}" },
+        { "title": "Subject", "value": "{{subject}}" }
+      ]
+    },
+    {
+      "type": "Container",
+      "minHeight": "300px",
+      "items": [
+        {
+          "type": "Input.Text",
+          "id": "body",
+          "label": "Body",
+          "value": "{{body}}",
+          "isMultiline": true,
+          "height": "stretch",
+          "isRequired": true,
+          "maxLength": 16000,
+          "errorMessage": "The draft needs a body."
+        }
+      ]
+    },
+    { "type": "TextBlock", "text": "Done keeps your edits and returns to reading. Nothing is sent.", "wrap": true, "isSubtle": true }
+  ],
+  "actions": [
+    {
+      "type": "Action.Execute",
+      "title": "Done",
+      "verb": "doneEmailDraft",
+      "associatedInputs": "auto",
+      "data": { "draftId": "{{draft_id}}" },
+      "fallback": {
+        "type": "Action.Submit",
+        "title": "Done",
+        "associatedInputs": "auto",
+        "data": { "action": "doneEmailDraft", "draftId": "{{draft_id}}" }
+      }
+    }
+  ]
+}

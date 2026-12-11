@@ -1,0 +1,45 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "id": "status-update",
+  "msteams": { "width": "Full" },
+  "body": [
+    { "type": "TextBlock", "text": "", "size": "Large", "weight": "Bolder", "wrap": true },
+    { "type": "TextBlock", "text": "", "wrap": true, "isSubtle": true },
+    {
+      "type": "Container",
+      "style": "emphasis",
+      "spacing": "Medium",
+      "items": [
+        {
+          "type": "ColumnSet",
+          "columns": [
+            {
+              "type": "Column",
+              "width": 1,
+              "items": [
+                {
+                  "type": "RichTextBlock",
+                  "inlines": [
+                    { "type": "TextRun", "text": "\u25cf  ", "color": "Warning" },
+                    { "type": "TextRun", "text": "", "weight": "Bolder" }
+                  ]
+                },
+                { "type": "TextBlock", "text": "", "size": "Small", "isSubtle": true, "wrap": true }
+              ]
+            },
+            {
+              "type": "Column",
+              "width": 2,
+              "items": [
+                { "type": "RichTextBlock", "inlines": [{ "type": "TextRun", "text": "", "isSubtle": true }] },
+                { "type": "RichTextBlock", "inlines": [{ "type": "TextRun", "text": "", "weight": "Bolder" }] }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

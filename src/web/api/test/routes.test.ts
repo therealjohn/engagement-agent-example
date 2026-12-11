@@ -4,6 +4,43 @@ import { fakeAgent, memoryBlobs, memoryTables } from './fakes.js';
 
 const now = () => new Date('2025-06-15T12:00:00Z');
 
+describe('email draft cards API', () => {
+  const id = 'draft-0123456789ab';
+  const draft = { id, status: 'draft', body: 'Original.', to: '["Ana"]', subject: 'Recap' };
+
+  it('keeps edits on the exact draft and reloads them without marking it sent', async () => {
+    const { app, seed, store } = await setup();
+    seed('workcontext', [draft, { ...draft, id: 'draft-aaaaaaaaaaaa', body: 'Other.' }]);
+    const response = await app.inject({
+      method: 'PATCH', url: `/api/email-drafts/${id}`, payload: { body: '  Edited.\n\nSecond paragraph.  ' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ body: 'Edited.\n\nSecond paragraph.' });
+    expect(store('workcontext').get(id)).toMatchObject({
+      ...draft, body: 'Edited.\n\nSecond paragraph.', updated_at: '2025-06-15T12:00:00+00:00',
+    });
+    expect(store('workcontext').get('draft-aaaaaaaaaaaa')!.body).toBe('Other.');
+    expect((await app.inject(`/api/email-drafts/${id}`)).json()).toEqual({
+      body: 'Edited.\n\nSecond paragraph.', status: 'draft',
+    });
+  });
+
+  it('refuses missing, invalid, closed and empty drafts without changing storage', async () => {
+    const { app, seed, store } = await setup();
+    seed('workcontext', [{ ...draft, status: 'sent' }]);
+    const edit = (draftId: string, body: string) => app.inject({
+      method: 'PATCH', url: `/api/email-drafts/${draftId}`, payload: { body },
+    });
+    expect((await edit('email-drafts', 'x')).statusCode).toBe(404);
+    expect((await edit('draft-000000000000', 'x')).statusCode).toBe(404);
+    expect((await edit(id, 'x')).statusCode).toBe(409);
+    seed('workcontext', [draft]);
+    expect((await edit(id, ' ')).statusCode).toBe(400);
+    expect((await edit(id, 'x'.repeat(16001))).statusCode).toBe(400);
+    expect(store('workcontext').get(id)).toMatchObject(draft);
+  });
+});
+
 async function setup() {
   const memory = memoryTables();
   const blobs = memoryBlobs();

@@ -4,7 +4,7 @@ A documentation and sample project for building persistent agents with Microsoft
 
 The planned example is a customer engagement agent. It maintains priorities and commitments across runs, identifies useful engagement opportunities from signals, and helps move those opportunities through follow-up and review.
 
-**Status:** Build-along stages 1 through 8 are written. Stage 7 adds the [web app](docs/build/07-add-web-app.md); stage 8 adds the tested Teams bot and weekday routine.
+**Status:** Build-along steps 1 through 8 are written. Step 7 adds the [web app](docs/build/07-add-web-app.md); step 8 adds the tested Teams bot and weekday routine.
 
 ## Start here
 
@@ -15,11 +15,11 @@ The planned example is a customer engagement agent. It maintains priorities and 
 | Build it step by step | [Build along](docs/build/README.md) |
 | See why each Microsoft technology was chosen | [Decision records](docs/decisions/README.md) |
 | Adapt the completed sample | [Reference](docs/reference/README.md) |
-| Test with your own data | [Stage 3: Use your own data privately](docs/build/03-use-private-data.md) |
+| Test with your own data | [3. Use your own data privately](docs/build/03-use-private-data.md) |
 
 ## Development approach
 
-The Microsoft architecture is chosen one decision at a time. Each decision record states the requirement, the options considered, and the trade-offs. Each build-along stage produces something you can run and check before continuing.
+The Microsoft architecture is chosen one decision at a time. Each decision record states the requirement, the options considered, and the trade-offs. Each build-along step produces something you can run and check before continuing.
 
 | Decision | Status |
 |---|---|
@@ -28,7 +28,7 @@ The Microsoft architecture is chosen one decision at a time. Each decision recor
 | Engagement state: local files and SQLite; Azure Table and Blob Storage when hosted | [Accepted](docs/decisions/0002-engagement-state-store.md) |
 | Model access: Foundry project deployment with Entra ID, no keys | [Accepted](docs/decisions/0003-model-access.md) |
 | Documentation site: MkDocs (shadcn theme) on GitHub Pages | [Accepted](docs/decisions/0004-documentation-site.md) |
-| Agent memory: Foundry memory in stage 6, with a swappable interface and optional Empirical adapter | [Implemented; verification details](docs/decisions/0006-agent-memory.md) |
+| Agent memory: Foundry memory in step 6, with a swappable interface and optional Empirical adapter | [Implemented; verification details](docs/decisions/0006-agent-memory.md) |
 | Web app: React and Fastify in one Azure Container App, sharing the agent's ledger | [Verified](docs/decisions/0007-web-app.md) |
 
 Documentation distinguishes proposed, implemented, and tested behavior.

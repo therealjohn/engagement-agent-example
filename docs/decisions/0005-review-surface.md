@@ -1,6 +1,6 @@
 # Review surface
 
-**Status:** Verified on 2026-12-11. The sample uses a personal Teams app over the native Activity protocol and a Foundry routine for scheduled delivery. The web app is [stage 7](../build/07-add-web-app.md); Teams is [stage 8](../build/08-add-teams.md).
+**Status:** Verified on 2026-12-11. The sample uses a personal Teams app over the native Activity protocol and a Foundry routine for scheduled delivery. The web app is [step 7](../build/07-add-web-app.md); Teams is [step 8](../build/08-add-teams.md).
 
 **Evidence checked:** Microsoft Learn pages listed under [Sources](#sources), read on 2026-12-10.
 
@@ -15,7 +15,7 @@ Where do you read the daily engagement plan, and where do you approve or correct
 | The plan reaches you without you asking | The weekday routine delivers the review summary to the personal Teams chat. |
 | You can ask and correct in the same place | Teams messages reach the agent, which can read and change the engagement ledger using its tools. |
 | Customer data stays in your tenant | Plans contain account names and telemetry. Teams messages stay in your Microsoft 365 tenant, unlike a public webhook or third-party chat tool. |
-| Testable before deployment | Stages 2 to 4 run on your machine, where Teams can't reach the agent. |
+| Testable before deployment | Steps 2 to 4 run on your machine, where Teams can't reach the agent. |
 
 ## Options evaluated
 
@@ -39,7 +39,7 @@ Use **Microsoft Teams** as the personal review surface. The hosted agent exposes
 
 ### Before Teams exists: local preview
 
-Stages 2 to 4 run locally. The agent writes the plan to `ENGAGEMENT_DATA_ROOT/output/plan-<date>.md`. The Teams bot requires a hosted deployment because Azure Bot Service must reach the agent's Activity endpoint.
+Steps 2 to 4 run locally. The agent writes the plan to `ENGAGEMENT_DATA_ROOT/output/plan-<date>.md`. The Teams bot requires a hosted deployment because Azure Bot Service must reach the agent's Activity endpoint.
 
 ## Consequences
 

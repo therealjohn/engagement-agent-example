@@ -18,9 +18,9 @@ The example must be usable with real private data while keeping its public repos
 
 For local development, customer inputs and anything derived from them live outside the checkout, in the folder set by `ENGAGEMENT_DATA_ROOT` ([configuration](reference/configuration.md)). The application must not copy private inputs into the repository while loading or processing them, and must stop with an error if the folder isn't configured.
 
-Stage 4 keeps accepted follow-ups in `ENGAGEMENT_DATA_ROOT/state/engagement.sqlite3`. This is customer-derived data and follows the same boundary as input files and generated plans. The hosted agent in stage 5 stores its data in an Azure storage account and is seeded only with the synthetic sample; don't load real customer data into it without the same review.
+Step 4 keeps accepted follow-ups in `ENGAGEMENT_DATA_ROOT/state/engagement.sqlite3`. This is customer-derived data and follows the same boundary as input files and generated plans. The hosted agent in step 5 stores its data in an Azure storage account and is seeded only with the synthetic sample; don't load real customer data into it without the same review.
 
-[Stage 6](build/06-add-memory.md) adds Foundry memory for instructions, preferences, lessons, and follow-up outcomes saved from conversations. Entries are customer-derived data and remain subject to your organization's policy, even though the store belongs to your Foundry project. The optional [external-memory guide](build/other-memory-services.md) switches to Empirical, a third-party service outside your Azure tenant. Use that path only with synthetic data unless the transfer is approved. See [Agent memory](decisions/0006-agent-memory.md).
+[Step 6](build/06-add-memory.md) adds Foundry memory for instructions, preferences, lessons, and follow-up outcomes saved from conversations. Entries are customer-derived data and remain subject to your organization's policy, even though the store belongs to your Foundry project. The optional [external-memory guide](build/other-memory-services.md) switches to Empirical, a third-party service outside your Azure tenant. Use that path only with synthetic data unless the transfer is approved. See [Agent memory](decisions/0006-agent-memory.md).
 
 Private hosted storage will need equivalent isolation, access controls, retention, and deletion rules. Keeping local files outside the checkout does not determine where a hosted service stores data.
 
@@ -30,7 +30,7 @@ The planned public path uses synthetic fixtures without requiring access to inte
 
 The private path should use the same application contracts with separately configured inputs or adapters. Business-specific data should not require edits to checked-in code, prompts, tests, or documentation.
 
-[Stage 3](build/03-use-private-data.md) walks through a local pilot with a separate data folder. It uses Inspector to enter records or converts approved exports locally without adding a live integration.
+[Step 3](build/03-use-private-data.md) walks through a local pilot with a separate data folder. It uses Inspector to enter records or converts approved exports locally without adding a live integration.
 
 Before implementing an integration, define what data it reads, where processing occurs, what it persists, and what authority it has to change external systems.
 

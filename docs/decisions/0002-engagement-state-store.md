@@ -1,6 +1,6 @@
 # Engagement state store
 
-**Status:** Accepted (2026-12-10), revised 2026-12-11. SQLite and JSON implemented locally in stages 2 to 4. Azure Table and Blob Storage for the hosted agent are implemented in stage 5 and tested on the hosted agent.
+**Status:** Accepted (2026-12-10), revised 2026-12-11. SQLite and JSON implemented locally in steps 2 to 4. Azure Table and Blob Storage for the hosted agent are implemented in step 5 and tested on the hosted agent.
 
 ## Question
 
@@ -16,7 +16,7 @@ The storage backend depends on where the agent runs. One setting, `ENGAGEMENT_ST
 | Accepted follow-ups | SQLite in the private data folder | Azure Table Storage, table `followups` |
 | Review plans | Markdown files in the private data folder | Azure Blob Storage, container `plans` |
 
-- azd provisions the storage account from Bicep in `infra/`, which stage 5 adds with `azd ai agent init --infra`. Each azd environment gets its own account.
+- azd provisions the storage account from Bicep in `infra/`, which step 5 adds with `azd ai agent init --infra`. Each azd environment gets its own account.
 - The account allows only Microsoft Entra ID access (shared keys disabled). The agent uses its own agent identity. A `postdeploy` hook in `azure.yaml` grants that identity Storage Table Data Contributor and Storage Blob Data Contributor on the account, because the identity exists only after deployment. Bicep grants the same roles to the person who provisions.
 - Each deployment has one owner (see Consequences), so all rows use one partition key, `default`.
 - When the tables are empty, the hosted agent seeds them from the synthetic sample data deployed with the code.
@@ -26,7 +26,7 @@ The storage backend depends on where the agent runs. One setting, `ENGAGEMENT_ST
 - Engagement state is the agent's ledger (see "Keep a task ledger outside the context window" in the [conceptual guide](../persistent-agents-guide.md)). It must be queryable, correctable by you, and deletable, so it lives in a store we control rather than only in model memory or conversation history.
 - A hosted session's filesystem persists only within that session, and Foundry deletes inactive sessions after 30 days. A routine run or a new Teams conversation can start a new session, so the ledger must live outside every session.
 - Table Storage fits the data: small records looked up by ID or filtered by a few fields, with no service to manage and a cost of a few cents a month at this size. Blob Storage holds each plan as a readable Markdown file, like the local output folder.
-- Locally, files and SQLite need no Azure resources, so stages 2 to 4 run on your machine with private data that never leaves it.
+- Locally, files and SQLite need no Azure resources, so steps 2 to 4 run on your machine with private data that never leaves it.
 
 ## Alternatives considered
 
@@ -41,6 +41,6 @@ The storage backend depends on where the agent runs. One setting, `ENGAGEMENT_ST
 ## Consequences
 
 - Each person deploys their own agent, storage account, and Teams app, and creates their own routines. Data isn't separated by user inside one deployment. Supporting several users in one deployment would need a partition per user and on-behalf-of access to user data; that's out of scope for this sample.
-- The local and hosted data are separate. Private data from stage 3 stays on your machine; the hosted agent starts from the synthetic seed.
+- The local and hosted data are separate. Private data from step 3 stays on your machine; the hosted agent starts from the synthetic seed.
 - Deploying needs Owner or User Access Administrator on the resource group to create the role assignments.
 - To reset hosted data, delete the table rows or the storage account. Deleting a session doesn't affect it.

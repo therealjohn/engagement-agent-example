@@ -1,10 +1,10 @@
-# Stage 2: Run a daily review on sample data
+# 2. Run a daily review on sample data
 
 **Status:** Written. The code in this guide passes its offline tests; the local run against a Foundry model hasn't been tested end to end yet. Please report steps that differ from what you see.
 
 ## Goal
 
-At the end of this stage you have a hosted-agent project that runs on your machine and:
+At the end of this step you have a hosted-agent project that runs on your machine and:
 
 - Reads customer accounts, telemetry signals, and open commitments from `ENGAGEMENT_DATA_ROOT/inputs/`.
 - Decides in code which accounts need attention today, so the model can't skip an account or invent a trigger.
@@ -12,7 +12,7 @@ At the end of this stage you have a hosted-agent project that runs on your machi
 - Checks the model's proposals and writes the plan to `ENGAGEMENT_DATA_ROOT/output/plan-YYYY-MM-DD.md`.
 - Adds new customers, signals, and commitments when you describe them in conversation, so you never edit the JSON by hand.
 
-The agent doesn't send messages, schedule meetings, or remember anything between days. Later stages add those capabilities.
+The agent doesn't send messages, schedule meetings, or remember anything between days. Later steps add those capabilities.
 
 ## How it fits together
 
@@ -31,7 +31,7 @@ The model is responsible for judgment: what to do next and why. Code is responsi
 
 ## Prerequisites
 
-- [Stage 1](01-set-up-workspace.md) complete: tools signed in, a Foundry project with a chat model deployment, and `ENGAGEMENT_DATA_ROOT` set.
+- [Step 1](01-set-up-workspace.md) complete: tools signed in, a Foundry project with a chat model deployment, and `ENGAGEMENT_DATA_ROOT` set.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/). The scaffold uses it to manage Python 3.13 and dependencies, so you don't need to install Python separately.
 
 All commands are PowerShell, run from the repository root unless a step says otherwise.
@@ -50,9 +50,9 @@ All commands are PowerShell, run from the repository root unless a step says oth
     |---|---|
     | How to start | Start from a template |
     | Template | **Basic agent (Responses, Agent Framework, Python)** |
-    | Azure subscription | The subscription that contains your stage 1 Foundry project |
-    | Foundry project | **Use an existing project**, then pick the project you created in stage 1. Don't create a new one. |
-    | Model deployment | **Use an existing deployment**, then pick the chat model deployment from stage 1. Don't deploy a new model. |
+    | Azure subscription | The subscription that contains your step 1 Foundry project |
+    | Foundry project | **Use an existing project**, then pick the project you created in step 1. Don't create a new one. |
+    | Model deployment | **Use an existing deployment**, then pick the chat model deployment from step 1. Don't deploy a new model. |
     | Environment name | Accept the default, or enter a short name such as `dev` |
 
     `azd` saves the project endpoint and deployment name in `.azure/<environment>/.env`. Check them with `azd env get-values`; you don't need to copy them anywhere.
@@ -67,7 +67,7 @@ All commands are PowerShell, run from the repository root unless a step says oth
     src/agent-framework-agent-basic-responses/
         main.py                                     # agent entry point
         pyproject.toml, uv.lock                     # dependencies
-        Dockerfile                                  # used when you deploy in stage 5
+        Dockerfile                                  # used when you deploy in step 5
     ```
 
     The scaffold may add a `[[tool.uv.index]]` section to `pyproject.toml` that points to Microsoft's package feed. Remove that entire section so the public sample uses public PyPI by default. Keep `uv.toml` as generated; it contains the system certificate setting. Then regenerate the lock from the repository root:
@@ -91,7 +91,7 @@ All commands are PowerShell, run from the repository root unless a step says oth
     .env
     ```
 
-5. From the repository root, save the private data folder from stage 1 in the `azd` environment you selected during scaffolding:
+5. From the repository root, save the private data folder from step 1 in the `azd` environment you selected during scaffolding:
 
     ```powershell
     if (-not $env:ENGAGEMENT_DATA_ROOT) {
@@ -127,7 +127,7 @@ The repository includes synthetic data in `samples/data/`. All names and values 
 
 Copy them into your private data folder:
 
-1. Confirm that your terminal can see the data folder variable from stage 1:
+1. Confirm that your terminal can see the data folder variable from step 1:
 
     ```powershell
     $env:ENGAGEMENT_DATA_ROOT
@@ -140,7 +140,7 @@ Copy them into your private data folder:
     $env:ENGAGEMENT_DATA_ROOT
     ```
 
-    If it still prints nothing, repeat stage 1, step 2. Editors such as VS Code keep the environment they started with, so restart the editor, not just its terminal, after setting the variable.
+    If it still prints nothing, go back to [Create your private data folder](01-set-up-workspace.md#step-2-create-your-private-data-folder). Editors such as VS Code keep the environment they started with, so restart the editor, not just its terminal, after setting the variable.
 
 2. From the repository root, create the `inputs` folder if needed and copy the files:
 
@@ -510,7 +510,7 @@ def write_plan(markdown: str, as_of: date) -> Path:
     return path
 ```
 
-The stage 2 rules in `build_worklist()` are:
+The step 2 rules in `build_worklist()` are:
 
 1. An **open commitment past its due date** needs attention.
 2. A **signal at or above its threshold** needs attention.
@@ -745,7 +745,7 @@ if __name__ == "__main__":
 The changes from the scaffold are:
 
 - `INSTRUCTIONS` describes the daily review and how to add data.
-- Six tools wrap the code from steps 3 and 4. `@tool(approval_mode="never_require")` lets the agent call them without asking you first. That's safe here because none of them contacts a customer. Stage 9 requires approval for outreach.
+- Six tools wrap the code in [Add the data store](#step-3-add-the-data-store) and [Add the review rules](#step-4-add-the-review-rules). `@tool(approval_mode="never_require")` lets the agent call them without asking you first. That's safe here because none of them contacts a customer. [Build step 9](09-add-work-context.md) requires approval for outreach.
 - `save_review_plan` returns the list of problems instead of saving when validation fails. The instructions tell the model to fix them and try again.
 - `main()` calls `store.data_root()` at startup, so a missing or unsafe `ENGAGEMENT_DATA_ROOT` fails immediately rather than on the first request.
 
@@ -972,12 +972,12 @@ The tests run the review rules against a copy of the sample data in a temporary 
 
 ## Check your work
 
-Stage 2 is complete when:
+Step 2 is complete when:
 
 - `uv run pytest -q` passes in the service folder.
 - The local agent writes `plan-2026-12-10.md` under `ENGAGEMENT_DATA_ROOT\output\` with one section for each account.
 - The agent adds a customer that you describe, and the next review includes it.
-- Nothing under `ENGAGEMENT_DATA_ROOT` appears in the repository. From the repository root, `git status --short` should list only the source, test, and `.gitignore` changes from this stage.
+- Nothing under `ENGAGEMENT_DATA_ROOT` appears in the repository. From the repository root, `git status --short` should list only the source, test, and `.gitignore` changes from this step.
 
 ## Troubleshooting
 
@@ -993,13 +993,13 @@ Stage 2 is complete when:
 
 ## Costs and cleanup
 
-This stage creates no Azure resources. Each review uses several model calls on your Foundry deployment, billed per use. Tests don't call the model.
+This step creates no Azure resources. Each review uses several model calls on your Foundry deployment, billed per use. Tests don't call the model.
 
 To reset the sample, delete the files in `ENGAGEMENT_DATA_ROOT\inputs\` and `ENGAGEMENT_DATA_ROOT\output\`, then repeat step 2.
 
 ## Next
 
-[Stage 3: Use your own data privately](03-use-private-data.md) runs the same agent against a separate set of private inputs.
+In step 3, [Use your own data privately](03-use-private-data.md), you'll run the same agent against a separate set of private inputs.
 
 ## Sources
 

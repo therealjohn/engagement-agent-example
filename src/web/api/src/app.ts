@@ -12,6 +12,7 @@ import { followUpRoutes } from './routes/followups.js';
 import { chatRoutes } from './routes/chat.js';
 import { meetingRoutes } from './routes/meetings.js';
 import { reviewRoutes } from './routes/reviews.js';
+import { draftRoutes } from './routes/drafts.js';
 
 export interface Deps {
   tables: Tables;
@@ -63,6 +64,7 @@ export async function buildApp(deps: Deps, options: { clientDist?: string; logge
     chatRoutes(api, context);
     meetingRoutes(api, context);
     reviewRoutes(api, context);
+    draftRoutes(api, context);
   });
 
   const dist = options.clientDist;

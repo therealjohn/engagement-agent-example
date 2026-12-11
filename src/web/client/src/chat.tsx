@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { ArrowUp, ChevronRight, Square } from 'lucide-react';
 import { api, sendMessage, type ChatMessage, type ToolCall } from './api';
 import { MarkdownText } from './components';
-import { MeetingProposalCard } from './meeting-card';
+import { DisplayCard } from './display-card';
 import { groupTitle, prettyJson, toolSummary, toolTitle } from './tools';
 
 function upsertTool(calls: ToolCall[] = [], update: ToolCall): ToolCall[] {
@@ -162,7 +162,7 @@ export function MessageList({ messages, streaming, compact }: { messages: ChatMe
             <div className="thinking" role="status">Thinking<span className="ellipsis" /></div>
           )}
           {message.toolCalls?.map((call) => call.status === 'completed' && call.card && (
-            <MeetingProposalCard key={call.id} card={call.card} />
+            <DisplayCard key={call.id} card={call.card} />
           ))}
         </div>
       ))}

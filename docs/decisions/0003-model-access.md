@@ -9,7 +9,7 @@ The agent calls a model deployed in your Microsoft Foundry project, authenticati
 - Locally, the code uses your signed-in identity (`az login`) through `DefaultAzureCredential`.
 - When hosted, the code uses the hosted agent's own Entra agent identity.
 
-The specific model is chosen when the first model-backed stage is built, based on regional availability, tool-calling support, and cost. Its deployment name is configuration, not code.
+The specific model is chosen when the first model-backed step is built, based on regional availability, tool-calling support, and cost. Its deployment name is configuration, not code.
 
 ## Reasons
 

@@ -1,10 +1,10 @@
 # Build along
 
-These stages build the customer engagement agent one capability at a time. Each stage ends with something you can run and check before moving on. The completed sample in this repository is the result of all stages; if you only want to adapt it, use the [reference](../reference/README.md) instead.
+These steps build the customer engagement agent one capability at a time. Each step ends with something you can run and check before moving on. The completed sample in this repository is the result of all steps; if you only want to adapt it, use the [reference](../reference/README.md) instead.
 
-## Stages
+## Steps
 
-| # | Stage | What you can do at the end | Status |
+| # | Step | What you can do at the end | Status |
 |---|---|---|---|
 | 1 | [Set up your workspace](01-set-up-workspace.md) | A Foundry project with a model deployment, signed-in tools, and a private data folder outside the repository. | Written; not yet tested end to end |
 | 2 | [Run a daily review on sample data](02-run-daily-review.md) | Scaffold the agent with `azd`, run it locally on synthetic accounts, and get a plan in your private output folder: which conversations need attention, why, and the proposed next step. The file holds the same message Teams will show later. Nothing is sent or scheduled. | Guide written; code tested offline (19 tests); live model run not yet tested |
@@ -18,20 +18,20 @@ These stages build the customer engagement agent one capability at a time. Each 
 | 10 | Coordinate and schedule | Account-manager coordination and call scheduling, with the Microsoft 365 identity choice made explicit. | Planned |
 | 11 | Observe and evaluate | Traces, outcome-based evaluations, and cost checks for ongoing operation. | Planned |
 
-Stages after 2 may be reordered as we test. Status values: Planned, Written (instructions exist), Tested (followed end to end and confirmed working).
+Steps after 2 may be reordered as we test. Status values: Planned, Written (instructions exist), Tested (followed end to end and confirmed working).
 
-Optional after stage 6: [Use another memory service](other-memory-services.md) switches the same interface to Empirical and explains how to switch back. It does not change the stage numbering.
+Optional after step 6: [Use another memory service](other-memory-services.md) switches the same interface to Empirical and explains how to switch back. It does not change the step numbering.
 
-Deferred, with no stage number: [Polish the agent's voice and responses](polish-agent.md) is an implementation guide for response quality, pending work, and Teams cards, measured with Foundry evaluations. Its place in the build-along will be decided after the changes are tested end to end.
+Deferred, with no step number: [Polish the agent's voice and responses](polish-agent.md) is an implementation guide for response quality, pending work, and Teams cards, measured with Foundry evaluations. Its place in the build-along will be decided after the changes are tested end to end.
 
-## What each stage contains
+## What each step contains
 
-- The goal of the stage and what you will have at the end.
-- Prerequisites, including results from earlier stages.
+- The goal of the step and what you will have at the end.
+- Prerequisites, including results from earlier steps.
 - The decision it depends on, with a link to its [decision record](../decisions/README.md).
-- Steps, then a "Check your work" section with the expected result.
+- Instructions, then a "Check your work" section with the expected result.
 - Troubleshooting for problems seen while testing.
-- Costs and cleanup for any Azure resources the stage creates.
+- Costs and cleanup for any Azure resources the step creates.
 
 ## Conventions
 

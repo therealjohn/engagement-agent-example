@@ -2,6 +2,8 @@
   "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
   "type": "AdaptiveCard",
   "version": "1.5",
+  "id": "email-draft",
+  "msteams": { "width": "Full" },
   "body": [
     {
       "type": "TextBlock",
@@ -18,18 +20,12 @@
       ]
     },
     {
-      "type": "Input.Text",
-      "id": "body",
-      "label": "Body",
-      "value": "{{body}}",
-      "isMultiline": true,
-      "isRequired": true,
-      "maxLength": 16000,
-      "errorMessage": "The draft needs a body."
+      "type": "RichTextBlock",
+      "inlines": [{ "type": "TextRun", "text": "{{body}}" }]
     },
     {
       "type": "TextBlock",
-      "text": "Review only. Nothing is sent from here; copy the draft into Outlook when it's ready.",
+      "text": "Nothing is sent from here. Select and copy the text into Outlook when it's ready.",
       "wrap": true,
       "isSubtle": true
     }
@@ -37,36 +33,18 @@
   "actions": [
     {
       "type": "Action.Execute",
-      "title": "Save changes",
-      "verb": "saveEmailDraft",
-      "associatedInputs": "auto",
-      "data": {
-        "draftId": "{{draft_id}}"
-      },
-      "fallback": {
-        "type": "Action.Submit",
-        "title": "Save changes",
-        "associatedInputs": "auto",
-        "data": {
-          "action": "saveEmailDraft",
-          "draftId": "{{draft_id}}"
-        }
-      }
-    },
-    {
-      "type": "Action.Execute",
-      "title": "Discard",
-      "verb": "discardEmailDraft",
+      "title": "Edit",
+      "verb": "editEmailDraft",
       "associatedInputs": "none",
       "data": {
         "draftId": "{{draft_id}}"
       },
       "fallback": {
         "type": "Action.Submit",
-        "title": "Discard",
+        "title": "Edit",
         "associatedInputs": "none",
         "data": {
-          "action": "discardEmailDraft",
+          "action": "editEmailDraft",
           "draftId": "{{draft_id}}"
         }
       }

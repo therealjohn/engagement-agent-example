@@ -16,6 +16,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 import crm_tools
+import status_card
 import teams
 import work_context
 from engagement import memory, review, state, store
@@ -34,7 +35,7 @@ Daily review:
 3. Call save_review_plan with one outcome per needs_review account. Accounts in
    wait_by_rule are added automatically; don't include them.
 4. If save_review_plan returns problems, fix them and call it again.
-5. Reply with the saved plan.
+5. The saved plan includes a customer status card. Don't repeat its rows in prose.
 
 Adding data: when the user describes a new customer, signal, or commitment, call
 the matching add_ tool. Ask for any required value you don't have. Use
@@ -73,6 +74,10 @@ Customer-facing replies:
 - After a successful write, say what you saved in plain language. For a note, say what it was about in your own words; do not quote the note after a colon.
 - Do not show account IDs, evidence IDs, memory IDs, tool names, raw status values, JSON, raw URLs, or ISO-formatted dates in ordinary replies.
 - For a daily review, use customer names, short readable dates, plain-language statuses, and a short list of actions. Do not print the internal wait_by_rule list.
+- For other customer status updates, call show_status_update with a short title, a one-line overview,
+  and customer rows: one or two summary sentences and one top action or follow-up.
+  Use attention or at-risk when action is needed, and wait when it can wait.
+  The card is displayed in the current Teams or web chat. Don't repeat it in prose.
 - State only outcomes confirmed by tool results. If a tool reports failure, say that the action failed and do not imply it succeeded.
 - Ask a question only when a required detail is missing. After a straightforward completed action, do not add an unrelated question.
 
@@ -98,7 +103,9 @@ Writing style for replies, Teams messages, and email drafts:
   intensifiers. Keep each sentence or list item useful. End without a recap
   that only repeats what you already said.
 
-Teams: the user also chats with you in Microsoft Teams. Call send_teams_message
+Teams: the user also chats with you in Microsoft Teams. Prefer show_status_update
+with send_to_teams=true for customer status summaries requested in Teams by a user
+or a scheduled run. Call send_teams_message
 only when the user or a scheduled run asks you to message them in Teams.
 check_meeting_request sends meeting proposal cards itself. Call
 send_meeting_proposal only to resend a card that check_meeting_request couldn't
@@ -307,7 +314,7 @@ class ProposedOutcome(BaseModel):
 
 
 @tool(approval_mode="never_require")
-def save_review_plan(
+async def save_review_plan(
     outcomes: Annotated[list[ProposedOutcome], Field(description="One outcome per needs_review account.")],
     as_of: Annotated[str | None, Field(description="Same review date used for get_review_worklist.")] = None,
 ) -> str:
@@ -320,8 +327,24 @@ def save_review_plan(
     if problems:
         return "The plan was not saved. Fix these problems and call save_review_plan again:\n- " + "\n- ".join(problems)
     markdown = review.render_plan(worklist, checked, review_date)
-    path = review.write_plan(markdown, review_date)
-    return f"Saved {path}.\n\n{markdown}"
+    by_account = {outcome.account_id: outcome for outcome in checked}
+    customers = []
+    for account in worklist:
+        outcome = by_account.get(account.account_id)
+        action = outcome is not None and outcome.disposition == "action"
+        customers.append(status_card.CustomerStatus(
+            name=account.name, status="attention" if action else "wait",
+            summary=outcome.rationale if outcome else review.WAIT_REASON,
+            next_action=(
+                f"{outcome.next_step} ({outcome.owner}, due {store.parse_date(outcome.due, 'due'):%b %d})."
+                if action else "Wait. No new action is needed before the next engagement."
+            ),
+        ))
+    count = sum(customer.status != "wait" for customer in customers)
+    summary = f"{count} need attention. {len(customers) - count} can wait."
+    card = status_card.render(f"Daily review, {review_date:%A, %B} {review_date.day}", summary, customers)
+    review.write_plan(markdown, review_date)
+    return await teams.present_card(card, f"Saved the daily review. {summary}")
 
 
 class Host(ResponsesHostServer, ActivityAgentServerHost):
@@ -373,6 +396,7 @@ def main():
             teams.send_teams_message,
             teams.send_meeting_proposal,
             teams.show_email_draft,
+            status_card.show_status_update,
             *memory_tools,
             *work_context.TOOLS,
         ],

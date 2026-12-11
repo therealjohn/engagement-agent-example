@@ -1,8 +1,8 @@
 # Use another memory service
 
-**Status:** Empirical is implemented and was tested locally and on the hosted agent. This is an optional extension to [stage 6](06-add-memory.md), not another numbered stage.
+**Status:** Empirical is implemented and was tested locally and on the hosted agent. This is an optional extension to [step 6](06-add-memory.md), not another numbered step.
 
-Stage 6 uses Foundry memory. This guide switches the same agent to an external memory service, using [Empirical](https://empirical.gauzza.com/docs/rest-api) as the example. The engagement ledger, context provider, and memory tools stay the same. Only the backend and its connection settings change.
+Step 6 uses Foundry memory. This guide switches the same agent to an external memory service, using [Empirical](https://empirical.gauzza.com/docs/rest-api) as the example. The engagement ledger, context provider, and memory tools stay the same. Only the backend and its connection settings change.
 
 Changing the provider does not migrate or delete memories. Switching to a new store starts without the old provider's context; switching back reconnects the old store if you retained it.
 
@@ -41,7 +41,7 @@ The memory service used by your coding assistant is separate from the deployed s
 
 ## Before you start
 
-- Complete [stage 6](06-add-memory.md) and its memory checks.
+- Complete [step 6](06-add-memory.md) and its memory checks.
 - Have an Empirical account and Node.js/npm for the setup CLI.
 - Use the `hosted` azd environment for deployment.
 - Keep credentials out of source control, terminal recordings, and shared output.
@@ -88,7 +88,7 @@ The value is stored in the ignored `.azure` environment, not encrypted by the fa
 
 ## Step 3: Add the Foundry project connection
 
-The full sample already contains this configuration. When starting from the Foundry-only Stage 6 configuration, add the following to the agent service's `env` map:
+The full sample already contains this configuration. When starting from the Foundry-only Step 6 configuration, add the following to the agent service's `env` map:
 
 ```yaml
 ENGAGEMENT_MEMORY: ${ENGAGEMENT_MEMORY}
@@ -139,7 +139,7 @@ The first command upserts the connection. The second deploys an agent version wi
 
 ## Step 5: Check the switch
 
-Use the same [cross-session checks from stage 6](06-add-memory.md#check-your-work). Save a test instruction, recall it in a new session and conversation, and ask the agent to forget it. Existing Foundry memories will not appear in Empirical.
+Use the same [cross-session checks from step 6](06-add-memory.md#check-your-work). Save a test instruction, recall it in a new session and conversation, and ask the agent to forget it. Existing Foundry memories will not appear in Empirical.
 
 You can inspect the provider independently of the agent:
 
@@ -173,7 +173,7 @@ This local agent writes to the same Empirical workspace as the hosted agent. Use
 
 ## Switch back to Foundry
 
-Keep or restore the Foundry embedding model, project managed-identity role assignment, and agent environment mapping from [stage 6](06-add-memory.md). Then:
+Keep or restore the Foundry embedding model, project managed-identity role assignment, and agent environment mapping from [step 6](06-add-memory.md). Then:
 
 ```powershell
 $env:AZURE_DEV_USER_AGENT = 'microsoft_foundry_skill'

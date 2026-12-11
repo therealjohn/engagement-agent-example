@@ -1,7 +1,7 @@
 # Polish the agent's voice and responses
 
 This guide describes how to improve the agent's response behavior and
-presentation in the web app and Teams. It is not a numbered build stage yet.
+presentation in the web app and Teams. It is not a numbered build step yet.
 Follow the steps against the sample, test them in your own tenant, and only
 then decide where the work belongs in the build-along.
 
@@ -47,7 +47,7 @@ presentation on both surfaces.
 ## Before you start
 
 Complete the hosted-agent deployment, web app, Teams bot, and Work IQ setup
-described in [Stages 5, 7, 8, and 9](README.md). Use a test tenant and test
+described in [Steps 5, 7, 8, and 9](README.md). Use a test tenant and test
 calendar. Keep the four-hour `work-scan` routine disabled while developing;
 enable it only after Step 10 passes, including the routine identity check.
 
@@ -229,7 +229,7 @@ change the agent, verify the change against the eval, and ship.
    The last row reuses the `work-scan` routine's input from `azure.yaml`. Its
    result depends on the calendar and chats in your test tenant, and you must
    be signed in to the Work IQ connection, as in
-   [Stage 9](09-add-work-context.md#step-5-sign-in-to-work-iq).
+   [Step 9](09-add-work-context.md#step-5-sign-in-to-work-iq).
 
    In the rubric, remove dimensions that don't apply and add any the
    generator missed, such as "write tools confirm the saved result". Weights
@@ -520,8 +520,12 @@ The existing Work IQ tools save, list, and close email drafts; they cannot send 
 Copy this edit request into your coding assistant for the review-only draft card:
 
 ```text
-Add a review-only email draft card using src/agent-framework-agent-basic-responses/cards/email-draft.json and the existing save_email_draft, list_email_drafts, and close_email_draft tools in work_context.py. Show the recipient, subject, and editable body. Add a Save changes action that updates the exact persisted draft, and a Discard action that marks it discarded. Add an update_email_draft tool that validates the draft ID, recipients, subject, and non-empty body and persists an updated_at timestamp. Keep the card payload separate from Python and use a typed Teams tool; do not accept arbitrary card JSON. Do not add a Send button or send-email code. The Work IQ OAuth token is not a Microsoft Graph mail token. Add tests for saving edits, discarding, unknown draft IDs, and persistence across fresh store instances. Verify that changing a draft does not mark it sent.
+Use src/agent-framework-agent-basic-responses/cards/email-draft.json for a full-width, read-only draft with recipient and subject. Edit replaces the card with email-draft-edit.json, whose multiline body has more space. Done persists the exact draft's edited body and replaces the card with the read-only version. Do not add Save changes, Discard, or Send buttons. Keep the card payload separate from Python and use a typed tool rather than accepting arbitrary card JSON. In web chat, add a Copy button and a vertically resizable editor. In Teams, use selectable text: Adaptive Cards have no supported clipboard action or user-resizable text input. Keep update_email_draft and close_email_draft available as chat tools. Verify Edit/Done through both Action.Execute and Action.Submit, reject invalid or closed drafts, and confirm editing never marks a draft sent.
 ```
+
+The web draft card reloads the current stored body, so reopening a conversation shows edits made with **Done**, not the original tool output. Older cards already posted to Teams retain support for their original Save changes and Discard actions.
+
+Daily reviews and other customer status summaries use `cards/status-update.json`. Each row has a colored status indicator and customer name on the left, with a one- or two-sentence summary and bold top action on the right. Wait rows use a green background. `save_review_plan` returns this card after saving the plan. For other updates, use `show_status_update`; set `send_to_teams=true` only when Teams delivery is requested. Teams chat turns deliver the card automatically. Web chat renders the same content and stacks columns on narrow screens.
 
 Do not wire **Send** until the supported Microsoft Graph delegated mail authorization and consent flow is chosen. A future send action must bind approval to the exact draft revision, recipient, and message body; it must be single-use, and any edit after approval must invalidate that approval. Never send because the user said "looks good" in ordinary chat or because the model generated a draft.
 

@@ -79,7 +79,7 @@ services:
     daily-review:
         action:
             agentName: persistent-agent-example
-            input: 'Run today''s daily review and save the plan. Then call list_follow_ups and note any follow-ups due today or overdue. Finally, call send_teams_message once with a short summary: accounts that need action with their next step, accounts on wait, and follow-ups due.'
+            input: 'Run today''s daily review and save the plan. Then call list_follow_ups and note any follow-ups due today or overdue. Finally, call show_status_update once with send_to_teams=true: one customer row with its status, a 1-2 sentence summary, and the top action or follow-up. Include accounts on wait and follow-ups due.'
             type: invoke_agent_responses_api
         description: Weekday engagement review, sent to Teams
         enabled: true

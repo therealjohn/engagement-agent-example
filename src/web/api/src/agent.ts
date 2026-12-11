@@ -9,6 +9,7 @@
 import { AIProjectClient } from '@azure/ai-projects';
 import type { TokenCredential } from '@azure/identity';
 import type OpenAI from 'openai';
+import { z } from 'zod';
 
 export interface ToolCall {
   id: string;
@@ -16,7 +17,7 @@ export interface ToolCall {
   arguments: string;
   status: 'running' | 'completed' | 'failed';
   output?: string;
-  /** Meeting proposal Adaptive Card from the tool output, already checked by proposalCard(). */
+  /** A recognized, validated Adaptive Card from the tool output. */
   card?: AdaptiveCardPayload;
 }
 
@@ -62,6 +63,44 @@ function stringify(value: unknown): string {
 const SCHEDULE_URL = 'https://teams.microsoft.com/l/meeting/new?';
 const DISMISS_VERB = 'dismissMeetingRequest';
 export const MEETING_REQUEST_ID = /^meeting-[0-9a-f]{24}$/;
+export const EMAIL_DRAFT_ID = /^draft-[0-9a-f]{12}$/;
+
+const textRun = z.object({ type: z.literal('TextRun'), text: z.string() });
+const richText = z.object({ type: z.literal('RichTextBlock'), inlines: z.array(textRun).min(1) });
+const textBlock = z.object({ type: z.literal('TextBlock'), text: z.string() });
+const customerColumn = z.object({ type: z.literal('Column'), items: z.tuple([richText, textBlock]) });
+const summaryColumn = z.object({ type: z.literal('Column'), items: z.tuple([richText, richText]) });
+const statusSchema = z.object({
+  type: z.literal('AdaptiveCard'), id: z.literal('status-update'),
+  body: z.tuple([textBlock, textBlock]).rest(z.object({
+    type: z.literal('Container'), style: z.enum(['emphasis', 'attention', 'good']),
+    items: z.tuple([z.object({ type: z.literal('ColumnSet'), columns: z.tuple([customerColumn, summaryColumn]) })]),
+  })),
+});
+const emailSchema = z.object({
+  type: z.literal('AdaptiveCard'), id: z.literal('email-draft'),
+  body: z.tuple([
+    textBlock,
+    z.object({ type: z.literal('FactSet'), facts: z.tuple([
+      z.object({ title: z.literal('To'), value: z.string() }),
+      z.object({ title: z.literal('Subject'), value: z.string() }),
+    ]) }),
+    richText,
+    textBlock,
+  ]),
+  actions: z.tuple([z.object({
+    type: z.literal('Action.Execute'), verb: z.literal('editEmailDraft'),
+    data: z.object({ draftId: z.string().regex(EMAIL_DRAFT_ID) }),
+  })]),
+});
+
+export function displayCard(value: unknown): AdaptiveCardPayload | undefined {
+  if (!isObject(value)) return undefined;
+  // These cards are rendered as plain text in React, not interpreted as arbitrary card actions.
+  if (value.id === 'email-draft') return emailSchema.safeParse(value).success ? value as AdaptiveCardPayload : undefined;
+  if (value.id === 'status-update') return statusSchema.safeParse(value).success ? value as AdaptiveCardPayload : undefined;
+  return proposalCard(value);
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -79,7 +118,7 @@ export function proposalCard(value: unknown): AdaptiveCardPayload | undefined {
 }
 
 /**
- * Split a tool output into the text to show and a meeting proposal card. A proposal arrives as
+ * Split a tool output into the text to show and a recognized card. A card arrives as
  * {"message": ..., "adaptive_card": {...}}; the card JSON is never shown as text. Anything else
  * is returned unchanged.
  */
@@ -93,7 +132,7 @@ export function splitToolOutput(raw: unknown): { output: string; card?: Adaptive
     return { output };
   }
   if (!isObject(parsed) || typeof parsed.message !== 'string' || !('adaptive_card' in parsed)) return { output };
-  const card = proposalCard(parsed.adaptive_card);
+  const card = displayCard(parsed.adaptive_card);
   return card ? { output: parsed.message, card } : { output: parsed.message };
 }
 

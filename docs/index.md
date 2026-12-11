@@ -58,7 +58,6 @@ hide_sidebar: true
 </ol>
 </div>
 </div>
-<figcaption>Illustration built from the repository's synthetic sample accounts.</figcaption>
 </figure>
 </section>
 

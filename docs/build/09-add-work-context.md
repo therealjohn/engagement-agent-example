@@ -1,12 +1,12 @@
-# Stage 9: Add Microsoft 365 work context
+# 9. Add Microsoft 365 work context
 
 **Status:** Code written and unit tested (79 tests). The Work IQ connection, consent flow, toolbox, and routine have not yet been deployed and tested end to end. Items marked **Unverified** are expected behavior that this guide has not confirmed.
 
-At the end of this stage, the agent can read what happened with your customers in Microsoft 365: meetings and their transcripts, Teams chats and group chats, and email. You can ask it what a customer asked for in last week's call. A routine runs every four hours on weekdays and turns that activity into follow-ups, completed follow-ups, email drafts, and a Teams reminder.
+At the end of this step, the agent can read what happened with your customers in Microsoft 365: meetings and their transcripts, Teams chats and group chats, and email. You can ask it what a customer asked for in last week's call. A routine runs every four hours on weekdays and turns that activity into follow-ups, completed follow-ups, email drafts, and a Teams reminder.
 
 The agent reaches Microsoft 365 through [Work IQ](https://learn.microsoft.com/microsoft-365-copilot/extensibility/workiq-overview). Work IQ answers with your Microsoft 365 permissions. It doesn't give the agent a mailbox or tenant-wide access, and the agent still can't send email.
 
-This stage assumes the Teams bot and `daily-review` routine from [stage 8](08-add-teams.md). The identity and trust decisions are in [0008](../decisions/0008-work-context.md).
+This step assumes the Teams bot and `daily-review` routine from [step 8](08-add-teams.md). The identity and trust decisions are in [0008](../decisions/0008-work-context.md).
 
 ## What changes
 
@@ -30,13 +30,13 @@ flowchart LR
 | `work_context.py` | agent source | `ask_work_iq`, the scan tools, and email draft tools |
 | `workcontext` table | `infra/modules/engagement-storage.bicep` | Scan window, source items already handled, and drafts |
 
-The services depend on each other through `uses`, so `azd up` deploys them in order: `workiq`, `work-tools`, the agent, then the routines. They are part of the full sample's `azure.yaml`, so `azd up` needs the Work IQ app values in Step 2. If you stop at stage 8, remove the `workiq`, `work-tools`, and `work-scan` services and the agent's `work-tools` entry in `uses` from your copy.
+The services depend on each other through `uses`, so `azd up` deploys them in order: `workiq`, `work-tools`, the agent, then the routines. They are part of the full sample's `azure.yaml`, so `azd up` needs the Work IQ app values in Step 2. If you stop at step 8, remove the `workiq`, `work-tools`, and `work-scan` services and the agent's `work-tools` entry in `uses` from your copy.
 
 ## Why this sample uses a separate Entra app
 
 Work IQ supports delegated access only: every request runs as a signed-in user. This sample uses [OAuth identity passthrough](https://learn.microsoft.com/azure/foundry/agents/how-to/configure-user-delegation#configure-oauth2). Foundry uses the app's client ID, secret, and redirect URI to run a separate Work IQ sign-in. Work IQ uses the resulting delegated token to return only what that user can access.
 
-The stage 8 Teams bot authenticates to Foundry as the bot and doesn't pass a delegated Teams user token. Installing the Teams app or signing in to Teams doesn't authorize Work IQ. A Global Administrator approves `WorkIQAgent.Ask` for the separate OAuth client in Step 1; each user still signs in to the Foundry connection in Step 5. The person deploying or using the agent doesn't need to be a Global Administrator.
+The step 8 Teams bot authenticates to Foundry as the bot and doesn't pass a delegated Teams user token. Installing the Teams app or signing in to Teams doesn't authorize Work IQ. A Global Administrator approves `WorkIQAgent.Ask` for the separate OAuth client in Step 1; each user still signs in to the Foundry connection in Step 5. The person deploying or using the agent doesn't need to be a Global Administrator.
 
 ## How the agent uses Work IQ
 
@@ -65,7 +65,7 @@ A source key is a short stable label the agent builds, such as `meeting:Contoso 
 
 ## Before you start
 
-- Complete stage 8. Select the `hosted` azd environment.
+- Complete step 8. Select the `hosted` azd environment.
 - Use azd 1.37.0 or later. The connections and toolboxes extensions install with `azure.ai.agents`.
 - Your Microsoft 365 tenant must be the same tenant as your Foundry project. The connection uses `AZURE_TENANT_ID` from the azd environment.
 - Enable [usage-based billing with Copilot Credits](https://learn.microsoft.com/microsoft-365-copilot/usage-based-billing-overview-copilot-credits) and assign the calling user to the billing plan. The [Work IQ MCP path](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/work-iq#prerequisites) uses usage-based billing rather than connector licensing.
@@ -199,7 +199,7 @@ work-scan:
       timeZone: America/New_York
 ```
 
-The schedule runs at 8:00, 12:00, 16:00, and 20:00 on weekdays. For every four hours around the clock, use `"0 */4 * * *"`. As in stage 8, set `timeZone` as a literal IANA zone. The routine's identity can't be changed after creation; to change it, delete the routine and deploy it again.
+The schedule runs at 8:00, 12:00, 16:00, and 20:00 on weekdays. For every four hours around the clock, use `"0 */4 * * *"`. As in step 8, set `timeZone` as a literal IANA zone. The routine's identity can't be changed after creation; to change it, delete the routine and deploy it again.
 
 ## Step 4: Deploy and register the redirect URI
 
@@ -249,7 +249,7 @@ If the playground shows its own sign-in prompt instead of a link in the agent's 
 
 ## Step 6: Test in chat
 
-The sample accounts (Adventure Works, Contoso, Fabrikam, Northwind Traders, Tailwind Traders) are fictional. Work IQ will find nothing about them unless your Microsoft 365 data mentions them. To get real results, load your own accounts with [stage 3](03-use-private-data.md) or ask about a real customer you work with.
+The sample accounts (Adventure Works, Contoso, Fabrikam, Northwind Traders, Tailwind Traders) are fictional. Work IQ will find nothing about them unless your Microsoft 365 data mentions them. To get real results, load your own accounts with [step 3](03-use-private-data.md) or ask about a real customer you work with.
 
 Try these prompts in the playground:
 
@@ -269,7 +269,7 @@ azd ai routine dispatch work-scan
 azd ai routine run list work-scan --top 5
 ```
 
-Confirm the run completed. If anything changed or needs your attention, a Teams message arrives in the stage 8 chat. If nothing did, no message is sent, so a quiet afternoon doesn't produce a notification.
+Confirm the run completed. If anything changed or needs your attention, a Teams message arrives in the step 8 chat. If nothing did, no message is sent, so a quiet afternoon doesn't produce a notification.
 
 **Unverified:** whether a routine run with `identity: creator` uses the Work IQ token you stored in Step 5. If the run's output contains a consent link, the routine isn't reaching your stored token.
 
@@ -319,6 +319,6 @@ azd ai connection delete workiq
 
 Delete the Entra app registration or its client secret.
 
-## Next stage
+## Next step
 
-[Stage 10](README.md#stages) is planned to cover account-manager coordination and call scheduling. The [polish guide](polish-agent.md) is deferred and has no stage number.
+[Step 10](README.md#steps) is planned to cover account-manager coordination and call scheduling. The [polish guide](polish-agent.md) is deferred and has no step number.

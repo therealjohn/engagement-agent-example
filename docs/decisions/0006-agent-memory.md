@@ -1,6 +1,6 @@
 # Agent memory
 
-**Status:** Implemented, revised 2026-12-11. Foundry memory is the primary stage 6 path; its backend has been exercised against the live service from a local process, not verified end to end on the hosted agent. The optional Empirical adapter was tested locally and on the hosted agent.
+**Status:** Implemented, revised 2026-12-11. Foundry memory is the primary step 6 path; its backend has been exercised against the live service from a local process, not verified end to end on the hosted agent. The optional Empirical adapter was tested locally and on the hosted agent.
 
 ## Question
 
@@ -13,10 +13,10 @@ The agent's code defines a small memory interface, `MemoryBackend`, with four op
 | Value | Backend | Data location |
 |---|---|---|
 | `none` (default) | Memory off | Nothing stored |
-| `foundry` | [Foundry memory](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory) (preview), the main stage 6 path | Your Foundry project, one memory store and scope per deployment |
+| `foundry` | [Foundry memory](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory) (preview), the main step 6 path | Your Foundry project, one memory store and scope per deployment |
 | `empirical` | [Empirical](https://empirical.gauzza.com/docs/rest-api) over REST, the optional provider example | Empirical, outside your Azure tenant, one workspace per deployment |
 
-The [Stage 6 guide](../build/06-add-memory.md) selects Foundry. A separate [external-memory guide](../build/other-memory-services.md) explains switching to Empirical and back. The checked-in deployment configuration still reflects the existing Empirical deployment; this documentation change does not switch a running agent. On top of the interface:
+The [Step 6 guide](../build/06-add-memory.md) selects Foundry. A separate [external-memory guide](../build/other-memory-services.md) explains switching to Empirical and back. The checked-in deployment configuration still reflects the existing Empirical deployment; this documentation change does not switch a running agent. On top of the interface:
 
 - An Agent Framework context provider, `RecallProvider`, adds a "Saved memories" message before each run with four sections: Instructions (in full), Profile (the user's preferences within a character budget, with a note when some are left out), Recent outcomes, and Related (search results for the request).
 - The model gets three tools: `recall_memories`, `remember`, and `forget_memory`. `complete_follow_up` records the outcome the user describes.

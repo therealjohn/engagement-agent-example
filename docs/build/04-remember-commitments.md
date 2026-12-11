@@ -1,16 +1,16 @@
-# Stage 4: Remember commitments between reviews
+# 4. Remember commitments between reviews
 
 **Status:** Guide written. The SQLite walkthrough hasn't been run end to end.
 
-At the end of this stage, the local agent keeps the team's accepted follow-ups in a SQLite database under `ENGAGEMENT_DATA_ROOT/state/`. An open follow-up can trigger a later review; completing it stops it from triggering again.
+At the end of this step, the local agent keeps the team's accepted follow-ups in a SQLite database under `ENGAGEMENT_DATA_ROOT/state/`. An open follow-up can trigger a later review; completing it stops it from triggering again.
 
 The existing JSON files remain the source for accounts, signals, and source commitments. SQLite holds follow-ups the team explicitly accepts. A model proposal in a plan is not automatically saved as a commitment. The agent can't contact customers or perform the follow-up.
 
 ## Before you start
 
-- Complete stage 2 and, if useful, stage 3. Have accounts, signals, and commitments in the active `ENGAGEMENT_DATA_ROOT`.
-- Start from the repository root. The stage 2 agent source is under `src\agent-framework-agent-basic-responses`.
-- This stage uses Python's built-in `sqlite3` module. No package install or Azure resource is needed.
+- Complete step 2 and, if useful, step 3. Have accounts, signals, and commitments in the active `ENGAGEMENT_DATA_ROOT`.
+- Start from the repository root. The step 2 agent source is under `src\agent-framework-agent-basic-responses`.
+- This step uses Python's built-in `sqlite3` module. No package install or Azure resource is needed.
 - State, database backups, and plans contain customer information. Keep them outside the repository. See the [private data boundary](../private-data.md).
 
 ## Step 1: Back up the data folder
@@ -147,7 +147,7 @@ def get_store(data_root: Path) -> FollowUpStore:
     return SQLiteFollowUpStore(data_root / "state" / "engagement.sqlite3")
 ```
 
-The `FollowUpStore` interface is the boundary between the agent and its state backend. A later stage can provide a shared backend without changing the review rules.
+The `FollowUpStore` interface is the boundary between the agent and its state backend. A later step can provide a shared backend without changing the review rules.
 
 ## Step 3: Make the review include overdue open follow-ups
 
@@ -159,7 +159,7 @@ Edit `src/agent-framework-agent-basic-responses/engagement/review.py`.
     from .state import FollowUp
     ```
 
-2. Add `follow_ups` as an optional final argument to `build_worklist`, so the stage 2 tests and callers that don't supply state remain compatible:
+2. Add `follow_ups` as an optional final argument to `build_worklist`, so the step 2 tests and callers that don't supply state remain compatible:
 
     ```python
     def build_worklist(
@@ -186,7 +186,7 @@ Edit `src/agent-framework-agent-basic-responses/engagement/review.py`.
             )
     ```
 
-    Only open follow-ups are passed to this function. A due date equal to the review date is not overdue; this uses the same strict-before rule as stage 2 commitments.
+    Only open follow-ups are passed to this function. A due date equal to the review date is not overdue; this uses the same strict-before rule as step 2 commitments.
 
 ## Step 4: Connect the store to the agent
 
@@ -364,14 +364,14 @@ Expected output includes the new tests and ends with `24 passed` or more if you 
     azd ai agent run
     ```
 
-2. In Inspector, ask for a review. If you still have the stage 2 sample data, use `Create the engagement review as of 2026-12-10.` If you prepared private data in stage 3, use the review date you selected there.
-3. Ask the agent to record a follow-up. With the stage 2 sample data, copy this text as written:
+2. In Inspector, ask for a review. If you still have the step 2 sample data, use `Create the engagement review as of 2026-12-10.` If you prepared private data in step 3, use the review date you selected there.
+3. Ask the agent to record a follow-up. With the step 2 sample data, copy this text as written:
 
     ```text
     Record this agreed follow-up for account acct-adventure-works: send the usage summary. Owner: Sam Rivera. Due: 2026-12-11.
     ```
 
-    With stage 3 private data, replace `acct-adventure-works` with an account ID from your plan. Confirm the agent returns a follow-up ID (it starts with `fup-`), and note it for step 5.
+    If you're using [your own data](03-use-private-data.md), replace `acct-adventure-works` with an account ID from your plan. Confirm the agent returns a follow-up ID (it starts with `fup-`), and note it for item 5.
 
 4. Stop the agent with `Ctrl+C`, start it again with `azd ai agent run`, and in Inspector ask:
 
@@ -391,11 +391,11 @@ Expected output includes the new tests and ends with `24 passed` or more if you 
 6. Ask for the open follow-ups again. The completed item should no longer appear. Run a review dated `2026-12-12`; the completed follow-up must not appear as a trigger. Other sample or private inputs may still trigger the account.
 7. Stop the agent with `Ctrl+C`.
 
-The database is at `ENGAGEMENT_DATA_ROOT\state\engagement.sqlite3`. Keep it outside the repository and don't delete it to reset the sample: it contains the team's durable state. The backup from step 1 is the recovery copy for this stage.
+The database is at `ENGAGEMENT_DATA_ROOT\state\engagement.sqlite3`. Keep it outside the repository and don't delete it to reset the sample: it contains the team's durable state. The backup from step 1 is the recovery copy for this step.
 
 ## Check your work
 
-Stage 4 is complete when:
+Step 4 is complete when:
 
 - Tests pass without calling Foundry.
 - An explicitly accepted follow-up remains after an agent restart.
@@ -410,7 +410,7 @@ Stage 4 is complete when:
 | `no such table: follow_ups` | Confirm `state.get_store(store.data_root())` is used by the tools and review path. The store creates the table when initialized. |
 | A follow-up isn't listed after restart | Confirm both runs used the same `azd` environment and `ENGAGEMENT_DATA_ROOT`. |
 | A completed follow-up still triggers | Confirm `complete_follow_up` returned `done` and `get_review_worklist` passes only `list_open()` results to `build_worklist`. |
-| SQLite reports `database is locked` | Stop duplicate local agent runs. This stage uses one local agent process at a time. |
+| SQLite reports `database is locked` | Stop duplicate local agent runs. This step uses one local agent process at a time. |
 | A plan proposal was saved as a follow-up without asking | Remove the automatic `add_follow_up` call. Only the user's explicit request should save an accepted action. |
 
 ## Costs and cleanup
@@ -419,7 +419,7 @@ SQLite has no service charge. Reviews in Inspector still call your Foundry model
 
 ## Next
 
-[Stage 5](05-deploy-to-foundry.md) deploys the agent to Foundry as a hosted agent and moves its data to Azure Table and Blob Storage, so it outlives any one session.
+[Step 5](05-deploy-to-foundry.md) deploys the agent to Foundry as a hosted agent and moves its data to Azure Table and Blob Storage, so it outlives any one session.
 
 ## Sources
 
