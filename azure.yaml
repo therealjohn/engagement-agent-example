@@ -16,6 +16,12 @@ requiredVersions:
         azure.ai.toolboxes: '>=1.1.0'
 services:
     agent-framework-agent-basic-responses:
+        activity:
+            publish:
+                agentDisplayName: Engagement Agent
+                appVersion: 1.1.0
+                shortDescription: Daily customer engagement reviews and follow-ups
+                fullDescription: Reviews your customer engagements each weekday, tracks follow-ups and commitments, and answers questions about your accounts in Teams.
         codeConfiguration:
             entryPoint: main.py
             runtime: python_3_13

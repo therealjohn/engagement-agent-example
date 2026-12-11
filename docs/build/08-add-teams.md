@@ -68,7 +68,18 @@ protocols:
 
 The Bicep storage module declares the `teams` table. If you have already deployed stage 7, `azd provision` adds the table to the existing storage account. It does not create a separate Teams database.
 
-The `azd` deploy creates the Azure Bot and generates `appPackage.zip`, `.appPackage.zip.azd-generated`, and `TEAMS_APP_SETUP.md` next to the agent source. These generated files are git-ignored; do not commit them.
+The same service sets the name and descriptions that Teams shows for the app:
+
+```yaml
+activity:
+  publish:
+    agentDisplayName: Engagement Agent
+    appVersion: 1.1.0
+    shortDescription: Daily customer engagement reviews and follow-ups
+    fullDescription: Reviews your customer engagements each weekday, tracks follow-ups and commitments, and answers questions about your accounts in Teams.
+```
+
+The `azd` deploy creates the Azure Bot and generates `appPackage.zip`, `.appPackage.zip.azd-generated`, and `TEAMS_APP_SETUP.md` next to the agent source. These generated files are git-ignored; do not commit them. The package that deploy generates is named after the agent (`persistent-agent-example`) and ignores `activity.publish`. Step 4 rebuilds it with `azd ai agent pack`, which applies the display name.
 
 ## Step 3: Add the scheduled routine
 
@@ -130,7 +141,13 @@ azd provision --no-prompt
 azd deploy agent-framework-agent-basic-responses --no-prompt
 ```
 
-Deploying the agent registers its Activity endpoint with the Azure Bot and writes the Teams package. The postdeploy hook grants the hosted agent's identity its storage roles. The Bot Service and package are managed by the azd Foundry agent extension; do not create a second bot or hand-author an app package for this sample.
+Deploying the agent registers its Activity endpoint with the Azure Bot and writes a Teams package named after the agent. Rebuild the package so Teams shows **Engagement Agent**:
+
+```powershell
+azd ai agent pack agent-framework-agent-basic-responses
+```
+
+The command overwrites `appPackage.zip` next to the agent source. Rerun it after each agent deploy, because deploy writes the agent-named package again. To update an app you already installed, raise `appVersion` before packing; Teams only accepts a package with a higher version. The postdeploy hook grants the hosted agent's identity its storage roles. The Bot Service and package are managed by the azd Foundry agent extension; do not create a second bot or hand-author an app package for this sample.
 
 Deploy the declarative routine:
 
