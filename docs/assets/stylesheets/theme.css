@@ -1,99 +1,27 @@
 /*
-  shadcn/ui color tokens for the docs site.
+  The docs site uses the default shadcn/ui neutral colors that ship with
+  mkdocs-shadcn. To restyle it, paste a :root and .dark block from
+  https://ui.shadcn.com/themes (or any shadcn theme generator) into this
+  file. Every page, including the landing page, reads its colors from those
+  variables.
 
-  Every page, including the landing page, reads its colors from these
-  variables. To restyle the site, replace the :root and .dark blocks with a
-  theme copied from https://ui.shadcn.com/themes (or any shadcn theme
-  generator). The --ea-* tokens at the bottom are the only additions, used by
-  the landing page for review status colors.
+  The --ea-* tokens are the only additions: review status colors used by the
+  landing page.
 */
 
 :root {
   --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --radius: 0.625rem;
 
-  --background: #fbfbfd;
-  --foreground: #1b2438;
-  --card: #ffffff;
-  --card-foreground: #1b2438;
-  --popover: #ffffff;
-  --popover-foreground: #1b2438;
-  --primary: #303f83;
-  --primary-foreground: #ffffff;
-  --secondary: #eef1f7;
-  --secondary-foreground: #1b2438;
-  --muted: #f2f4f9;
-  --muted-foreground: #525f75;
-  --accent: #edf0fc;
-  --accent-foreground: #25316b;
-  --destructive: #b42318;
-  --border: #dfe4ee;
-  --input: #dfe4ee;
-  --ring: #8e9be0;
-
-  --sidebar: #f6f7fb;
-  --sidebar-foreground: #1b2438;
-  --sidebar-forground: #1b2438;
-  --sidebar-primary: #303f83;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #edf0fc;
-  --sidebar-accent-foreground: #25316b;
-  --sidebar-border: #dfe4ee;
-  --sidebar-ring: #8e9be0;
-
-  --surface: #f4f6fa;
-  --surface-foreground: #1b2438;
-  --code-highlight: #e8ecf6;
-  --code-number: #66728a;
-  --selection: #303f83;
-  --selection-foreground: #ffffff;
-
-  --ea-act: #a16631;
-  --ea-wait: #287c5b;
-  --ea-wait-surface: #e1f1e9;
-  --ea-wait-foreground: #165741;
+  --ea-act: oklch(0.55 0.12 60);
+  --ea-wait: oklch(0.52 0.1 160);
+  --ea-wait-surface: oklch(0.95 0.03 160);
+  --ea-wait-foreground: oklch(0.4 0.08 160);
 }
 
 .dark {
-  --background: #111827;
-  --foreground: #eef1f9;
-  --card: #1b2438;
-  --card-foreground: #eef1f9;
-  --popover: #1b2438;
-  --popover-foreground: #eef1f9;
-  --primary: #c3cbf6;
-  --primary-foreground: #1b2438;
-  --secondary: #26304a;
-  --secondary-foreground: #eef1f9;
-  --muted: #182033;
-  --muted-foreground: #aab3c9;
-  --accent: #26304a;
-  --accent-foreground: #eef1f9;
-  --destructive: #f97066;
-  --border: rgb(255 255 255 / 0.1);
-  --input: rgb(255 255 255 / 0.15);
-  --ring: #7f8cd6;
-
-  --sidebar: #151d2f;
-  --sidebar-foreground: #eef1f9;
-  --sidebar-forground: #eef1f9;
-  --sidebar-primary: #c3cbf6;
-  --sidebar-primary-foreground: #1b2438;
-  --sidebar-accent: #26304a;
-  --sidebar-accent-foreground: #eef1f9;
-  --sidebar-border: rgb(255 255 255 / 0.1);
-  --sidebar-ring: #7f8cd6;
-
-  --surface: #161e31;
-  --surface-foreground: #c8cfe2;
-  --code-highlight: #222c45;
-  --code-number: #8d97b4;
-  --selection: #c3cbf6;
-  --selection-foreground: #1b2438;
-
-  --ea-act: #e0a46b;
-  --ea-wait: #5cc39a;
-  --ea-wait-surface: rgb(92 195 154 / 0.12);
-  --ea-wait-foreground: #8fdcbc;
+  --ea-act: oklch(0.78 0.11 65);
+  --ea-wait: oklch(0.74 0.12 160);
+  --ea-wait-surface: oklch(0.74 0.12 160 / 0.12);
+  --ea-wait-foreground: oklch(0.85 0.09 160);
 }

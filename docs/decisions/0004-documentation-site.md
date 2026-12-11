@@ -9,7 +9,7 @@ Publish the `docs/` folder to GitHub Pages with MkDocs and the [mkdocs-shadcn](h
 ## Reasons
 
 - The Markdown files read correctly on GitHub and on the site, so there is one source.
-- mkdocs-shadcn provides search, navigation, admonitions, and dark mode, and uses shadcn/ui CSS variables, so `docs/assets/stylesheets/theme.css` can take any theme from ui.shadcn.com.
+- mkdocs-shadcn provides search, navigation, admonitions, and dark mode, and uses the default shadcn/ui neutral colors. Its CSS variables mean `docs/assets/stylesheets/theme.css` can take any theme from ui.shadcn.com.
 - The workflow publishes only the generated site from `docs/`, never private data or runtime output.
 
 ## Consequences

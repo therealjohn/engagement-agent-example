@@ -12,7 +12,6 @@ theme:
   name: shadcn
   custom_dir: overrides
   icon: heroicons:chat-bubble-left-right
-  accent: "#303f83"
   show_stargazers: false
   pygments_style:
     light: shadcn-light
