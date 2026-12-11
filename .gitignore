@@ -1,0 +1,41 @@
+# azd environments hold subscription details and secrets
+.azure/
+
+# Environment files (keep examples)
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# MkDocs build output
+site/
+
+# Eval run locks and local tool caches
+.azure.eval.lock
+.impeccable/
+
+# Stage 8: Teams app package and setup guide that azd deploy generates
+appPackage.zip
+.appPackage.zip.azd-generated
+TEAMS_APP_SETUP.md
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

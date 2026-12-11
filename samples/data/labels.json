@@ -1,0 +1,26 @@
+[
+  {
+    "id": "lbl-software",
+    "name": "Software",
+    "description": "Software and SaaS companies",
+    "color": "#263e90",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "lbl-manufacturing",
+    "name": "Manufacturing",
+    "description": "Industrial and manufacturing",
+    "color": "#0f766e",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "lbl-retail",
+    "name": "Retail",
+    "description": "Retail, distribution, and commerce",
+    "color": "#b45309",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  }
+]

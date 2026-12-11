@@ -1,0 +1,59 @@
+site_name: Persistent agents with Microsoft Foundry
+site_description: Build a persistent customer engagement agent with Microsoft Foundry.
+docs_dir: docs
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - content.code.copy
+    - search.suggest
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: README.md
+  - Concepts:
+      - Building persistent agents: persistent-agents-guide.md
+  - The example:
+      - Project definition: project-definition.md
+      - Private data boundary: private-data.md
+  - Build along:
+      - build/README.md
+      - "Stage 1: Set up your workspace": build/01-set-up-workspace.md
+      - "Stage 2: Run a daily review on sample data": build/02-run-daily-review.md
+      - "Stage 3: Use your own data privately": build/03-use-private-data.md
+      - "Stage 4: Remember commitments between reviews": build/04-remember-commitments.md
+      - "Stage 5: Deploy the agent to Foundry": build/05-deploy-to-foundry.md
+      - "Stage 6: Add Foundry memory": build/06-add-memory.md
+      - "Optional: Use another memory service": build/other-memory-services.md
+      - "Stage 7: Add the web app": build/07-add-web-app.md
+      - "Stage 8: Add the Teams bot and daily routine": build/08-add-teams.md
+      - "Stage 9: Add Microsoft 365 work context": build/09-add-work-context.md
+      - "Deferred: Polish the agent's voice and responses": build/polish-agent.md
+  - Decisions:
+      - decisions/README.md
+      - "0001: Agent runtime": decisions/0001-agent-runtime.md
+      - "0002: Engagement state store": decisions/0002-engagement-state-store.md
+      - "0003: Model access": decisions/0003-model-access.md
+      - "0004: Documentation site": decisions/0004-documentation-site.md
+      - "0005: Review surface": decisions/0005-review-surface.md
+      - "0006: Agent memory": decisions/0006-agent-memory.md
+      - "0007: Web app architecture": decisions/0007-web-app.md
+      - "0008: Microsoft 365 work context": decisions/0008-work-context.md
+  - Reference:
+      - reference/README.md
+      - Repository layout: reference/repository-layout.md
+      - Configuration: reference/configuration.md
+      - Architecture: reference/architecture.md

@@ -1,0 +1,51 @@
+datasets:
+  - name: polish-voice
+    file: ./evals/polish-voice.jsonl
+    tags:
+      evaluation_level: turn
+evaluators:
+  - name: polish-voice-rubric
+    source: ./evals/polish-voice-rubric.json
+    displayName: polish-voice-rubric
+    categories:
+      - quality
+      - agents
+    supportedEvaluationLevels:
+      - turn
+      - conversation
+    
+evals:
+  - name: polish-voice
+    description: Customer-facing writing voice, accuracy, and task behavior
+    dataset: polish-voice
+    evaluationLevel: turn
+    evaluators:
+      - evaluator: builtin.task_completion
+        initializationParameters:
+          model: gpt-5-mini 
+      - evaluator: polish-voice-rubric
+        initializationParameters:
+          model: gpt-5-mini 
+      - evaluator: builtin.python_grader
+        initializationParameters:
+          type: python
+          name: no-internal-data
+          image_tag: "2025-05-08"
+          pass_threshold: 1
+          source: |
+            import re
+
+            BANNED = [
+                r"\bacct-[\w-]+",
+                r"\b[0-9a-f]{24}\b",
+                r"(?i)\bwait_by_rule\b",
+                r"teams\.microsoft\.com/l/",
+                r"\b\d{4}-\d{2}-\d{2}\b",
+            ]
+
+            def grade(sample, item) -> float:
+                text = sample.get("output_text") or ""
+                return 0.0 if any(re.search(p, text) for p in BANNED) else 1.0
+    target:
+      type: agent
+      name: persistent-agent-example

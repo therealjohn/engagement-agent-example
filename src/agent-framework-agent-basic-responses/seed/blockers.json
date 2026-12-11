@@ -1,0 +1,44 @@
+[
+  {
+    "id": "blk-fabrikam-security",
+    "account_id": "acct-fabrikam",
+    "title": "Security questionnaire outstanding",
+    "details": "Production rollout can't start until Fabrikam's security team approves.",
+    "ask": "Send the completed questionnaire to Ana.",
+    "owners": [
+      {
+        "kind": "me"
+      }
+    ],
+    "status": "open",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "blk-contoso-readiness",
+    "account_id": "acct-contoso",
+    "title": "Support readiness plan",
+    "details": "Mei won't approve the full rollout without a plan for routing-rule tickets.",
+    "ask": "Agree on a readiness plan with Luis.",
+    "owners": [
+      {
+        "kind": "contact",
+        "contactId": "ct-contoso-luis"
+      }
+    ],
+    "status": "open",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "blk-adventure-sponsor",
+    "account_id": "acct-adventure-works",
+    "title": "No meeting scheduled since the outage",
+    "details": "Usage won't recover without a plan agreed with the store teams.",
+    "ask": "",
+    "owners": [],
+    "status": "open",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "name": "engagement-web",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "api",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,client -c blue,magenta \"npm run dev -w api\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w api",
+    "start": "node api/dist/server.js",
+    "test": "npm test -w api",
+    "typecheck": "npm run typecheck -w api && npm run typecheck -w client",
+    "env": "npm run env -w api"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

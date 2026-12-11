@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sig-contoso-tickets",
+    "account_id": "acct-contoso",
+    "observed_on": "2026-12-08",
+    "metric": "support-tickets-7d",
+    "value": 14,
+    "threshold": 10,
+    "description": "Support tickets in the last seven days rose after the pilot added two teams."
+  },
+  {
+    "id": "sig-northwind-usage",
+    "account_id": "acct-northwind",
+    "observed_on": "2026-12-08",
+    "metric": "weekly-active-drop-pct",
+    "value": 4,
+    "threshold": 15,
+    "description": "Weekly active users dipped slightly, within normal variation."
+  },
+  {
+    "id": "sig-adventure-works-usage",
+    "account_id": "acct-adventure-works",
+    "observed_on": "2026-12-07",
+    "metric": "weekly-active-drop-pct",
+    "value": 32,
+    "threshold": 15,
+    "description": "Weekly active users are still well below the level before the outage."
+  },
+  {
+    "id": "sig-tailwind-errors",
+    "account_id": "acct-tailwind",
+    "observed_on": "2026-12-09",
+    "metric": "report-errors-7d",
+    "value": 5,
+    "threshold": 5,
+    "description": "Report generation errors reached the alert threshold in the new region."
+  }
+]

@@ -1,0 +1,75 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Email draft",
+      "weight": "Bolder",
+      "size": "Medium",
+      "wrap": true
+    },
+    {
+      "type": "FactSet",
+      "facts": [
+        { "title": "To", "value": "{{recipients}}" },
+        { "title": "Subject", "value": "{{subject}}" }
+      ]
+    },
+    {
+      "type": "Input.Text",
+      "id": "body",
+      "label": "Body",
+      "value": "{{body}}",
+      "isMultiline": true,
+      "isRequired": true,
+      "maxLength": 16000,
+      "errorMessage": "The draft needs a body."
+    },
+    {
+      "type": "TextBlock",
+      "text": "Review only. Nothing is sent from here; copy the draft into Outlook when it's ready.",
+      "wrap": true,
+      "isSubtle": true
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Execute",
+      "title": "Save changes",
+      "verb": "saveEmailDraft",
+      "associatedInputs": "auto",
+      "data": {
+        "draftId": "{{draft_id}}"
+      },
+      "fallback": {
+        "type": "Action.Submit",
+        "title": "Save changes",
+        "associatedInputs": "auto",
+        "data": {
+          "action": "saveEmailDraft",
+          "draftId": "{{draft_id}}"
+        }
+      }
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Discard",
+      "verb": "discardEmailDraft",
+      "associatedInputs": "none",
+      "data": {
+        "draftId": "{{draft_id}}"
+      },
+      "fallback": {
+        "type": "Action.Submit",
+        "title": "Discard",
+        "associatedInputs": "none",
+        "data": {
+          "action": "discardEmailDraft",
+          "draftId": "{{draft_id}}"
+        }
+      }
+    }
+  ]
+}

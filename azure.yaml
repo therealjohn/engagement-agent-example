@@ -1,0 +1,157 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+
+hooks:
+    postdeploy:
+        run: scripts/grant-agent-storage.ps1
+        shell: pwsh
+infra:
+    provider: microsoft.foundry
+name: agent-framework-agent-basic-responses
+requiredVersions:
+    azd: '>=1.37.0'
+    extensions:
+        azure.ai.agents: '>=1.1.0'
+        azure.ai.connections: '>=1.0.0'
+        azure.ai.routines: '>=1.0.0'
+        azure.ai.toolboxes: '>=1.1.0'
+services:
+    agent-framework-agent-basic-responses:
+        codeConfiguration:
+            entryPoint: main.py
+            runtime: python_3_13
+        container:
+            resources:
+                cpu: "0.5"
+                memory: 1Gi
+        description: A basic Agent Framework agent hosted by Foundry.
+        env:
+            AZURE_AI_MODEL_DEPLOYMENT_NAME: ${AZURE_AI_MODEL_DEPLOYMENT_NAME}
+            EMPIRICAL_API_KEY: $${{connections.empirical.credentials.key}}
+            EMPIRICAL_WORKSPACE_ID: ${EMPIRICAL_WORKSPACE_ID}
+            ENGAGEMENT_BLOB_ENDPOINT: ${engagementBlobEndpoint}
+            ENGAGEMENT_MEMORY: ${ENGAGEMENT_MEMORY}
+            ENGAGEMENT_SEED_DIR: ${ENGAGEMENT_SEED_DIR}
+            ENGAGEMENT_STORAGE: ${ENGAGEMENT_STORAGE}
+            ENGAGEMENT_TABLE_ENDPOINT: ${engagementTableEndpoint}
+            PYTHONNOUSERSITE: "1"
+            WORK_SCAN_MAX_FOLLOW_UPS: ${WORK_SCAN_MAX_FOLLOW_UPS}
+            WORKIQ_TOOLBOX_ENDPOINT: ${TOOLBOX_WORK_TOOLS_MCP_ENDPOINT}
+        host: azure.ai.agent
+        kind: hosted
+        language: python
+        metadata:
+            tags:
+                - Agent Framework
+                - AI Agent Hosting
+                - Azure AI AgentServer
+                - Responses Protocol
+                - Activity Protocol
+                - Streaming
+        name: persistent-agent-example
+        project: src/agent-framework-agent-basic-responses
+        protocols:
+            - protocol: responses
+              version: 2.0.0
+            - protocol: activity
+              version: 2.0.0
+        uses:
+            - ai-project
+            - empirical
+            - work-tools
+    ai-project:
+        deployments:
+            - model:
+                format: OpenAI
+                name: gpt-5.4-mini
+                version: "2026-03-17"
+              name: gpt-5.4-mini
+              sku:
+                capacity: 10
+                name: GlobalStandard
+        endpoint: ${FOUNDRY_PROJECT_ENDPOINT}
+        host: azure.ai.project
+    daily-review:
+        action:
+            agentName: persistent-agent-example
+            input: 'Run today''s daily review and save the plan. Then call list_follow_ups and note any follow-ups due today or overdue. Finally, call send_teams_message once with a short summary: accounts that need action with their next step, accounts on wait, and follow-ups due.'
+            type: invoke_agent_responses_api
+        description: Weekday engagement review, sent to Teams
+        enabled: true
+        host: azure.ai.routine
+        triggers:
+            default:
+                cronExpression: 0 8 * * 1-5
+                timeZone: America/New_York
+                type: schedule
+        uses:
+            - agent-framework-agent-basic-responses
+    empirical:
+        authType: CustomKeys
+        category: CustomKeys
+        credentials:
+            keys:
+                key: ${EMPIRICAL_API_KEY}
+        host: azure.ai.connection
+        target: https://empirical.gauzza.com
+        uses:
+            - ai-project
+    persistent-agent-example-evals:
+        $ref: ./evals/azure.eval.yaml
+        host: azure.ai.eval
+        uses:
+            - ai-project
+    web:
+        docker:
+            path: Dockerfile
+            registry: ${webRegistryEndpoint}
+            remoteBuild: true
+        host: containerapp
+        language: ts
+        project: src/web
+    work-scan:
+        # Disabled during development. Before enabling, verify in the deployed tenant that the
+        # creator identity can read the user's calendar through Work IQ, and that repeated scans
+        # don't resend meeting proposals or duplicate follow-ups.
+        action:
+            agentName: persistent-agent-example
+            input: Run a work scan by following the work-scan procedure in your instructions. Call start_work_scan, then call check_meeting_request once for each open meeting request before looking at new Work IQ findings. Don't send meeting proposals yourself; check_meeting_request sends them. If it reports that Work IQ needs consent or is unavailable, stop and report the blocker. Otherwise continue the procedure, call finish_work_scan, and send one Teams message only if something changed or needs the user's attention.
+            type: invoke_agent_responses_api
+        authorization:
+            identity: creator
+        description: Every 4 hours on weekdays, turn Microsoft 365 activity into follow-ups, drafts, and reminders
+        enabled: false
+        host: azure.ai.routine
+        triggers:
+            default:
+                cronExpression: 0 8-20/4 * * 1-5
+                timeZone: America/New_York
+                type: schedule
+        uses:
+            - agent-framework-agent-basic-responses
+    work-tools:
+        description: Work IQ for meetings, transcripts, chats, and email
+        host: azure.ai.toolbox
+        tools:
+            - connection: workiq
+              require_approval: never
+              server_label: workiq
+              type: mcp
+        uses:
+            - ai-project
+            - workiq
+    workiq:
+        authType: OAuth2
+        authorizationUrl: https://login.microsoftonline.com/${AZURE_TENANT_ID}/oauth2/v2.0/authorize
+        category: RemoteTool
+        credentials:
+            clientId: ${WORKIQ_CLIENT_ID}
+            clientSecret: ${WORKIQ_CLIENT_SECRET}
+        host: azure.ai.connection
+        refreshUrl: https://login.microsoftonline.com/${AZURE_TENANT_ID}/oauth2/v2.0/token
+        scopes:
+            - api://workiq.svc.cloud.microsoft/WorkIQAgent.Ask
+            - offline_access
+        target: https://workiq.svc.cloud.microsoft/mcp
+        tokenUrl: https://login.microsoftonline.com/${AZURE_TENANT_ID}/oauth2/v2.0/token
+        uses:
+            - ai-project

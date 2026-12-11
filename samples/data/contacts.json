@@ -1,0 +1,72 @@
+[
+  {
+    "id": "ct-contoso-mei",
+    "account_id": "acct-contoso",
+    "name": "Mei Tanaka",
+    "role": "VP Support",
+    "email": "mei@contoso.example.com",
+    "topics": "rollout, support readiness, executive sponsor",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "ct-contoso-luis",
+    "account_id": "acct-contoso",
+    "name": "Luis Ortega",
+    "role": "Support Operations Lead",
+    "email": "luis@contoso.example.com",
+    "topics": "ticket triage, training",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "ct-fabrikam-ana",
+    "account_id": "acct-fabrikam",
+    "name": "Ana Silva",
+    "role": "CISO",
+    "email": "ana@fabrikam.example.com",
+    "topics": "security review, compliance",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "ct-fabrikam-raj",
+    "account_id": "acct-fabrikam",
+    "name": "Raj Mehta",
+    "role": "IT Director",
+    "email": "raj@fabrikam.example.com",
+    "topics": "rollout, identity, networking",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "ct-northwind-olivia",
+    "account_id": "acct-northwind",
+    "name": "Olivia Brown",
+    "role": "Procurement Manager",
+    "email": "olivia@northwind.example.com",
+    "topics": "renewal, pricing",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "ct-adventure-kim",
+    "account_id": "acct-adventure-works",
+    "name": "Kim Lee",
+    "role": "Head of Ecommerce",
+    "email": "kim@adventure-works.example.com",
+    "topics": "usage, outage follow-up, executive sponsor",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  },
+  {
+    "id": "ct-tailwind-noah",
+    "account_id": "acct-tailwind",
+    "name": "Noah Wilson",
+    "role": "Analytics Lead",
+    "email": "noah@tailwind.example.com",
+    "topics": "reporting, regional rollout, training",
+    "created_at": "2026-12-01T09:00:00+00:00",
+    "updated_at": "2026-12-01T09:00:00+00:00"
+  }
+]

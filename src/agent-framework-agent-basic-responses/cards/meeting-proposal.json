@@ -1,0 +1,52 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "TextBlock",
+      "text": "Meeting proposal",
+      "weight": "Bolder",
+      "size": "Medium",
+      "wrap": true
+    },
+    {
+      "type": "FactSet",
+      "facts": [
+        { "title": "Customer", "value": "{{customer}}" },
+        { "title": "With", "value": "{{attendee}}" },
+        { "title": "Subject", "value": "{{subject}}" },
+        { "title": "When", "value": "{{local_time}}" }
+      ]
+    },
+    {
+      "type": "TextBlock",
+      "text": "Nothing has been scheduled. Opening Teams starts a draft; send the invite there if the time works.",
+      "wrap": true,
+      "isSubtle": true
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.OpenUrl",
+      "title": "Schedule in Teams",
+      "url": "{{schedule_url}}"
+    },
+    {
+      "type": "Action.Execute",
+      "title": "Dismiss",
+      "verb": "dismissMeetingRequest",
+      "data": {
+        "requestId": "{{request_id}}"
+      },
+      "fallback": {
+        "type": "Action.Submit",
+        "title": "Dismiss",
+        "data": {
+          "action": "dismissMeetingRequest",
+          "requestId": "{{request_id}}"
+        }
+      }
+    }
+  ]
+}

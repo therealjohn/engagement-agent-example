@@ -1,0 +1,56 @@
+[
+  {
+    "id": "note-contoso-1",
+    "account_id": "acct-contoso",
+    "kind": "update",
+    "body": "Pilot expanded to two more support teams. Mei wants a readiness plan before the full rollout.",
+    "occurred_on": "2026-11-20",
+    "created_at": "2026-11-20T17:00:00+00:00",
+    "updated_at": "2026-11-20T17:00:00+00:00"
+  },
+  {
+    "id": "note-contoso-2",
+    "account_id": "acct-contoso",
+    "kind": "note",
+    "body": "Luis reported more tickets about routing rules after the expansion.",
+    "occurred_on": "2026-12-08",
+    "created_at": "2026-12-08T17:00:00+00:00",
+    "updated_at": "2026-12-08T17:00:00+00:00"
+  },
+  {
+    "id": "note-fabrikam-1",
+    "account_id": "acct-fabrikam",
+    "kind": "update",
+    "body": "Ana confirmed the security questionnaire is the only blocker for production.",
+    "occurred_on": "2026-11-25",
+    "created_at": "2026-11-25T17:00:00+00:00",
+    "updated_at": "2026-11-25T17:00:00+00:00"
+  },
+  {
+    "id": "note-northwind-1",
+    "account_id": "acct-northwind",
+    "kind": "note",
+    "body": "Olivia asked for two pricing options, one with a three-year term.",
+    "occurred_on": "2026-12-02",
+    "created_at": "2026-12-02T17:00:00+00:00",
+    "updated_at": "2026-12-02T17:00:00+00:00"
+  },
+  {
+    "id": "note-adventure-1",
+    "account_id": "acct-adventure-works",
+    "kind": "update",
+    "body": "Kim said store teams stopped using the product during the outage and haven't returned.",
+    "occurred_on": "2026-10-30",
+    "created_at": "2026-10-30T17:00:00+00:00",
+    "updated_at": "2026-10-30T17:00:00+00:00"
+  },
+  {
+    "id": "note-tailwind-1",
+    "account_id": "acct-tailwind",
+    "kind": "note",
+    "body": "EMEA reporting training is done. APAC wants the same session in January.",
+    "occurred_on": "2026-11-28",
+    "created_at": "2026-11-28T17:00:00+00:00",
+    "updated_at": "2026-11-28T17:00:00+00:00"
+  }
+]

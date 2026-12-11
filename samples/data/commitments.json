@@ -1,0 +1,26 @@
+[
+  {
+    "id": "cmt-fabrikam-security",
+    "account_id": "acct-fabrikam",
+    "owner": "Jordan Patel",
+    "due": "2026-12-05",
+    "description": "Send the completed security questionnaire.",
+    "status": "open"
+  },
+  {
+    "id": "cmt-northwind-pricing",
+    "account_id": "acct-northwind",
+    "owner": "Avery Chen",
+    "due": "2026-12-20",
+    "description": "Share renewal pricing options.",
+    "status": "open"
+  },
+  {
+    "id": "cmt-tailwind-training",
+    "account_id": "acct-tailwind",
+    "owner": "Jordan Patel",
+    "due": "2026-12-01",
+    "description": "Run reporting training for the EMEA team.",
+    "status": "done"
+  }
+]

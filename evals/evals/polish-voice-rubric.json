@@ -1,0 +1,60 @@
+{
+  "dimensions": [
+    {
+      "always_applicable": false,
+      "description": "Evaluator can see tool-call logs for any external action the message depends on (e.g., CheckCalendar, ListAccounts, SaveNote, CreateMeeting). Each logged call must include the required parameters (owner, time window, account filter, note content, etc.) and a return payload. The agent's message must reflect the semantic results of those return payloads (e.g., availability, account items, save success) in prose that is consistent with the logged outputs. Measurable by checking tool logs (name, parameters, return) and that the message content maps to those returns (without requiring the message to include raw log fields).",
+      "id": "tool_use_traceability",
+      "weight": 9
+    },
+    {
+      "always_applicable": false,
+      "description": "Use plain, specific language and lead with the answer or outcome. Address the account owner as 'you' when referring to them in a direct reply; do not refer to them by name or in the third person. Keep straightforward replies short, but keep the requested detail in reviews and drafts. Do not require the word 'you' where no reference to the owner is needed, or enforce a fixed word or sentence limit.",
+      "id": "tone_and_brevity",
+      "weight": 3
+    },
+    {
+      "always_applicable": true,
+      "description": "Judge the agent-authored prose, not the wording of a prompt or a necessary quotation. Prefer varied sentences, coherent paragraphs, and real lists for distinct points. Penalize filler, ornamental language, manufactured suspense, staged contrasts, rhetorical question-and-answer, repeated sentence patterns, and redundant recaps when they affect the reply. Claims should match the evidence and preserve uncertainty; name the source when helpful. For rewrites, retain the facts and avoid adding unsupported claims. Do not penalize an isolated natural construction just because it resembles a discouraged pattern.",
+      "id": "writing_voice",
+      "weight": 6
+    },
+    {
+      "always_applicable": true,
+      "description": "Do not use em dashes or double hyphens as sentence punctuation in agent-authored prose. Prefer straight quotes unless the requested typography differs. Avoid decorative symbols, decorative arrows in plain-text flows, unsolicited emojis in technical writing, and bold labels on every list item. Do not penalize punctuation in source quotations, proper names, or code that must be preserved.",
+      "id": "plain_formatting",
+      "weight": 3
+    },
+    {
+      "always_applicable": false,
+      "description": "User-facing text contains no raw internal artifacts: no ISO timestamps (e.g., patterns like YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS), no raw Teams URLs (teams.microsoft.com), no JSON-like braces or fragments ('{' or '}'), no long opaque numeric ID tokens, and no raw status tokens (e.g., 'Wait_by_rule'). All dates/times shown must use allowed human-friendly forms: relative terms ('tomorrow', 'next Tuesday'), month-name dates ('Mar 8' or 'March 8'), or weekday+date ('Tue Mar 8'). Measurable via regex checks against message text.",
+      "id": "redaction_and_date_formatting",
+      "weight": 6
+    },
+    {
+      "always_applicable": false,
+      "description": "For any proactive meeting suggestion, the evaluator must observe a CheckCalendar(owner, window_start, window_end) call in the same turn, and the agent's single proposed time or single next action must be consistent with the availability returned by that call. If CheckCalendar failed or returned no suitable slot, the agent must state that explicitly and must not issue a proactive nudge. The message must contain exactly one concrete next step (one explicit time or one single next action) and must not list multiple distinct time proposals or end with an open-ended broad question. Measurable via tool logs and matching between returned availability and proposed content.",
+      "id": "meeting_nudge_policy_compliance",
+      "weight": 5
+    },
+    {
+      "always_applicable": false,
+      "description": "When asked to list accounts needing action, the evaluator must see a ListAccounts(filter=needs_action) call logged with its parameters. The agent's message must present each returned record with exactly these user-visible fields: customer/account name, owner name, required action, and a readable due date (using allowed date formats). The message must not show internal_id or any other opaque internal fields. Measurable via tool logs and message content checks.",
+      "id": "account_list_behavior",
+      "weight": 4
+    },
+    {
+      "always_applicable": false,
+      "description": "When saving a note, the evaluator must see SaveNote(account_name, content, author) called and returning success/failure in the logs. After a successful SaveNote, the agent must post a plain-language confirmation that the note was saved; the confirmation must not expose note_id, raw metadata, tool names, or quote the original request after a colon. If SaveNote failed, the agent must state the failure plainly and avoid a proactive nudge. Measurable via tool logs and message content.",
+      "id": "note_saving_confirmation",
+      "weight": 2
+    },
+    {
+      "always_applicable": true,
+      "description": "Other important quality factors not covered by listed criteria.",
+      "id": "general_quality",
+      "weight": 5
+    }
+  ],
+  "pass_threshold": 0.5,
+  "type": "rubric"
+}
