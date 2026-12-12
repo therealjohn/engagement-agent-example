@@ -54,7 +54,7 @@ services:
                 - Activity Protocol
                 - Streaming
         name: persistent-agent-example
-        project: src/agent-framework-agent-basic-responses
+        project: src/engagement-agent
         protocols:
             - protocol: responses
               version: 2.0.0

@@ -59,12 +59,12 @@ All commands are PowerShell, run from the repository root unless a step says oth
 
     Prompt wording can change between `azd` versions. If a prompt isn't listed here, accept the default.
 
-3. Confirm the scaffold created these files:
+3. Confirm the scaffold created these files. If it used a different source folder, move that folder to `src/engagement-agent` and update the agent service's `project` path in `azure.yaml` to match.
 
     ```text
     azure.yaml                                      # azd project and agent definition
     .azure/<environment>/                           # Foundry settings for this machine (ignored by Git)
-    src/agent-framework-agent-basic-responses/
+    src/engagement-agent/
         main.py                                     # agent entry point
         pyproject.toml, uv.lock                     # dependencies
         Dockerfile                                  # used when you deploy in step 5
@@ -73,7 +73,7 @@ All commands are PowerShell, run from the repository root unless a step says oth
     The scaffold may add a `[[tool.uv.index]]` section to `pyproject.toml` that points to Microsoft's package feed. Remove that entire section so the public sample uses public PyPI by default. Keep `uv.toml` as generated; it contains the system certificate setting. Then regenerate the lock from the repository root:
 
     ```powershell
-    cd src\agent-framework-agent-basic-responses
+    cd src\engagement-agent
     uv lock --default-index https://pypi.org/simple
     Select-String -Path uv.lock -Pattern 'packagefeedproxy.microsoft.io|pkgs.visualstudio.com'
     cd ..\..
@@ -174,11 +174,11 @@ This module reads and writes the three JSON files and rejects bad data with a cl
 1. From the repository root, create the package folder:
 
     ```powershell
-    New-Item -ItemType Directory -Force src\agent-framework-agent-basic-responses\engagement | Out-Null
-    Set-Content src\agent-framework-agent-basic-responses\engagement\__init__.py '"""Engagement review logic for the persistent agent sample."""'
+    New-Item -ItemType Directory -Force src\engagement-agent\engagement | Out-Null
+    Set-Content src\engagement-agent\engagement\__init__.py '"""Engagement review logic for the persistent agent sample."""'
     ```
 
-2. Create `src/agent-framework-agent-basic-responses/engagement/store.py` with this content:
+2. Create `src/engagement-agent/engagement/store.py` with this content:
 
     ```python
     """Read, validate, and update engagement data under ENGAGEMENT_DATA_ROOT/inputs."""
@@ -352,7 +352,7 @@ What to notice:
 
 This module decides which accounts need attention, checks the model's proposals, and writes the plan.
 
-Create `src/agent-framework-agent-basic-responses/engagement/review.py`:
+Create `src/engagement-agent/engagement/review.py`:
 
 ```python
 """Choose which accounts need attention, check proposed outcomes, and write the plan."""
@@ -521,7 +521,7 @@ The step 2 rules in `build_worklist()` are:
 
 ## Step 5: Give the agent its tools and instructions
 
-Replace the contents of `src/agent-framework-agent-basic-responses/main.py`:
+Replace the contents of `src/engagement-agent/main.py`:
 
 ```python
 # Copyright (c) Microsoft. All rights reserved.
@@ -758,14 +758,14 @@ The tests run the review rules against a copy of the sample data in a temporary 
 1. Add pytest as a development dependency. Run these commands from the repository root. `uv` adds pytest to the agent folder's `pyproject.toml` and `uv.lock`:
 
     ```powershell
-    cd src\agent-framework-agent-basic-responses
+    cd src\engagement-agent
     uv add --dev pytest
     cd ..\..
     ```
 
     The deployed container doesn't install development dependencies, so pytest stays out of the image. Afterward, `pyproject.toml` in the agent folder has a `[dependency-groups]` section that lists `pytest`.
 
-2. Add this section to the end of `src/agent-framework-agent-basic-responses/pyproject.toml` so pytest can import the `engagement` package:
+2. Add this section to the end of `src/engagement-agent/pyproject.toml` so pytest can import the `engagement` package:
 
     ```toml
     [tool.pytest.ini_options]
@@ -773,7 +773,7 @@ The tests run the review rules against a copy of the sample data in a temporary 
     testpaths = ["tests"]
     ```
 
-3. Create `src/agent-framework-agent-basic-responses/tests/test_review.py`:
+3. Create `src/engagement-agent/tests/test_review.py`:
 
     ```python
     import json
@@ -923,7 +923,7 @@ The tests run the review rules against a copy of the sample data in a temporary 
 4. Run the tests from the repository root:
 
     ```powershell
-    cd src\agent-framework-agent-basic-responses
+    cd src\engagement-agent
     uv run pytest -q
     cd ..\..
     ```

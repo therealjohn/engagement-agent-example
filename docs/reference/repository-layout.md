@@ -22,7 +22,7 @@ persistent-agents/
   scripts/grant-agent-storage.ps1
                              postdeploy hook: grants the agent identity storage roles (step 5)
   samples/data/              Synthetic accounts, signals, and commitments to copy into the private data folder
-  src/agent-framework-agent-basic-responses/
+  src/engagement-agent/
     main.py                  Agent entry point, tools, and instructions (step 2)
     engagement/              Data store and review rules (step 2); follow-up store (step 4);     Azure storage backend, azure_storage.py (step 5); memory interface and backends, memory.py (step 6)
         tests/                   Tests that run without a model or Azure (step 2); memory tests, test_memory.py (step 6)

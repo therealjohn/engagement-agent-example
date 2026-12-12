@@ -9,7 +9,7 @@ The existing JSON files remain the source for accounts, signals, and source comm
 ## Before you start
 
 - Complete step 2 and, if useful, step 3. Have accounts, signals, and commitments in the active `ENGAGEMENT_DATA_ROOT`.
-- Start from the repository root. The step 2 agent source is under `src\agent-framework-agent-basic-responses`.
+- Start from the repository root. The step 2 agent source is under `src\engagement-agent`.
 - This step uses Python's built-in `sqlite3` module. No package install or Azure resource is needed.
 - State, database backups, and plans contain customer information. Keep them outside the repository. See the [private data boundary](../private-data.md).
 
@@ -32,7 +32,7 @@ Confirm the backup path printed outside the repository before continuing. This c
 
 ## Step 2: Add the SQLite follow-up store
 
-Create `src/agent-framework-agent-basic-responses/engagement/state.py`:
+Create `src/engagement-agent/engagement/state.py`:
 
 ```python
 """SQLite storage for follow-ups accepted by the account team."""
@@ -151,7 +151,7 @@ The `FollowUpStore` interface is the boundary between the agent and its state ba
 
 ## Step 3: Make the review include overdue open follow-ups
 
-Edit `src/agent-framework-agent-basic-responses/engagement/review.py`.
+Edit `src/engagement-agent/engagement/review.py`.
 
 1. Import the `FollowUp` type:
 
@@ -190,7 +190,7 @@ Edit `src/agent-framework-agent-basic-responses/engagement/review.py`.
 
 ## Step 4: Connect the store to the agent
 
-Edit `src/agent-framework-agent-basic-responses/main.py`.
+Edit `src/engagement-agent/main.py`.
 
 1. Update the import:
 
@@ -279,7 +279,7 @@ Edit `src/agent-framework-agent-basic-responses/main.py`.
 
 ## Step 5: Add focused tests
 
-Create `src/agent-framework-agent-basic-responses/tests/test_state.py`:
+Create `src/engagement-agent/tests/test_state.py`:
 
 ```python
 from engagement.state import SQLiteFollowUpStore
@@ -349,7 +349,7 @@ def test_open_follow_up_triggers_only_when_past_due(data_root, due, should_trigg
 Run the focused tests from the repository root:
 
 ```powershell
-cd src\agent-framework-agent-basic-responses
+cd src\engagement-agent
 uv run pytest -q
 cd ..\..
 ```

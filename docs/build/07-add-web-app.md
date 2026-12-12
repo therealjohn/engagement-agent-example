@@ -19,6 +19,14 @@ This step assumes the hosted agent and storage from [step 5](05-deploy-to-foundr
 
 The web app is for one owner per deployment, matching the sample's data model. It is not a multi-user CRM. See the [private data boundary](../private-data.md) before using real customer information.
 
+## A look at the app
+
+These local-preview screenshots use fictional customer records. The chat response is a canned example, not a live Foundry response.
+
+![Alpine Signal customer detail showing its plan, open blocker, and contacts.](../assets/images/engagement-customer-detail.png)
+
+![Agent chat explaining why Alpine Signal needs attention.](../assets/images/engagement-agent-chat.png)
+
 ## Architecture
 
 ```mermaid

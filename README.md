@@ -1,52 +1,23 @@
-# Persistent agents with Microsoft Foundry
+# Engagement Agent
 
-A documentation and sample project for building persistent agents with Microsoft technologies and Microsoft Foundry.
+Engagement Agent is an open-source customer engagement assistant built on Microsoft Foundry. It reviews your priority accounts, explains which ones need attention and why, and tracks who owns each follow-up and when it's due.
 
-The planned example is a customer engagement agent. It maintains priorities and commitments across runs, identifies useful engagement opportunities from signals, and helps move those opportunities through follow-up and review.
+## What it does
 
-**Status:** Build-along steps 1 through 8 are written. Step 7 adds the [web app](docs/build/07-add-web-app.md); step 8 adds the tested Teams bot and weekday routine.
+- **Reviews accounts on a schedule.** A weekday review checks usage and support signals, overdue commitments, and accounts without a planned conversation. It recommends a next action or explains why an account can wait.
+- **Tracks follow-ups across runs.** See what's open, who owns it, and what's been completed.
+- **Works in a web app and Microsoft Teams.** Review accounts and follow-ups in the web app, chat with the agent in either place, and receive the weekday review in Teams once the bot is set up.
+- **Uses Microsoft 365 context when connected.** Work IQ lets the agent use meetings, chats, and email to suggest follow-ups and prepare email drafts. It doesn't send email or book meetings.
 
-## Start here
+## Try a review
 
-| Your goal | Start with |
-|---|---|
-| Learn persistent-agent design | [Conceptual guide](docs/persistent-agents-guide.md) |
-| Understand the example | [Project definition](docs/project-definition.md) |
-| Build it step by step | [Build along](docs/build/README.md) |
-| See why each Microsoft technology was chosen | [Decision records](docs/decisions/README.md) |
-| Adapt the completed sample | [Reference](docs/reference/README.md) |
-| Test with your own data | [3. Use your own data privately](docs/build/03-use-private-data.md) |
+Follow the [agent's local run instructions](src/engagement-agent/README.md) to connect to a Microsoft Foundry model and start the agent with the included sample data. Ask it:
 
-## Development approach
+> Create the engagement review as of 2026-12-10.
 
-The Microsoft architecture is chosen one decision at a time. Each decision record states the requirement, the options considered, and the trade-offs. Each build-along step produces something you can run and check before continuing.
+For example, Fabrikam's overdue security questionnaire calls for a follow-up before the next meeting. Northwind Traders can wait: its usage dip is within the expected range and a meeting is already scheduled.
 
-| Decision | Status |
-|---|---|
-| Agent runtime: Foundry hosted agent with Microsoft Agent Framework (Python), run daily by a Foundry routine | [Accepted](docs/decisions/0001-agent-runtime.md) |
-| Review surface: a personal Teams bot using the Activity protocol and a Foundry routine | [Verified](docs/decisions/0005-review-surface.md) |
-| Engagement state: local files and SQLite; Azure Table and Blob Storage when hosted | [Accepted](docs/decisions/0002-engagement-state-store.md) |
-| Model access: Foundry project deployment with Entra ID, no keys | [Accepted](docs/decisions/0003-model-access.md) |
-| Documentation site: MkDocs (shadcn theme) on GitHub Pages | [Accepted](docs/decisions/0004-documentation-site.md) |
-| Agent memory: Foundry memory in step 6, with a swappable interface and optional Empirical adapter | [Implemented; verification details](docs/decisions/0006-agent-memory.md) |
-| Web app: React and Fastify in one Azure Container App, sharing the agent's ledger | [Verified](docs/decisions/0007-web-app.md) |
-
-Documentation distinguishes proposed, implemented, and tested behavior.
-
-## Public example and private use
-
-The public example will use synthetic data. Real customer data, credentials, local configuration, and runtime outputs must remain outside this repository. See the [private data boundary](docs/private-data.md), including limits on what local file separation protects.
-
-## Documentation site
-
-The `docs/` folder is published to GitHub Pages with MkDocs and the mkdocs-shadcn theme. To preview locally:
-
-```powershell
-python -m pip install -r requirements-docs.txt
-python -m mkdocs serve
-```
-
-See [repository layout](docs/reference/repository-layout.md) for enabling Pages on your fork.
+Use the [build guide](docs/build/README.md) to deploy to Foundry and add the web app and Teams. If you're adapting the sample, see the [architecture](docs/reference/architecture.md) and [guidance for using your own data](docs/private-data.md).
 
 ## License
 

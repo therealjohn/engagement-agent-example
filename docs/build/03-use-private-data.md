@@ -62,7 +62,7 @@ For a few records, **skip to step 3 and enter them in Inspector**. The agent wil
 3. Run this from the repository root. It converts the CSV rows, checks them with the step 2 store, and writes the JSON copies only if the set is valid. It reuses the Python environment from step 2.
 
     ```powershell
-    cd src\agent-framework-agent-basic-responses
+    cd src\engagement-agent
     @'
     import csv
     import math

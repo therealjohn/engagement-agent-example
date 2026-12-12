@@ -93,6 +93,18 @@ The agent's job is a pipeline of customer conversations that keeps moving: each 
 </div>
 </section>
 
+<section class="ea-section ea-preview" markdown>
+
+## See it in use
+
+The web app brings account health, blockers, and follow-ups into one workspace.
+
+![Engagement Agent overview showing customer attention, blocker and follow-up counts, and due work.](assets/images/engagement-overview.png)
+
+See how the agent [delivers the daily review in Teams](build/08-add-teams.md#routine-to-teams).
+
+</section>
+
 <section class="ea-section ea-run" id="how-a-review-works" markdown>
 
 ## How a review works

@@ -19,7 +19,7 @@ flowchart LR
     U[You in Teams] <-->|Activity messages| B[Azure Bot]
     B <--> A[Hosted agent<br>Activity + Responses]
     R[Weekday Foundry routine] -->|Responses request| A
-    A -->|send_teams_message| B
+    A -->|Adaptive Card| B
     A <--> S[(Azure Tables<br>engagement data + Teams reference)]
     R <--> S
 ```
@@ -36,7 +36,7 @@ The Activity protocol handles Teams messages and proactive sends. The Responses 
 
 ## Step 1: Add the Activity protocol and Teams handlers
 
-The dependency is declared in `src/agent-framework-agent-basic-responses/pyproject.toml`:
+The dependency is declared in `src/engagement-agent/pyproject.toml`:
 
 ```toml
 "azure-ai-agentserver-activity>=1.0.0"
@@ -108,13 +108,14 @@ services:
       input: >-
         Run today's daily review and save the plan. Then call list_follow_ups
         and note any follow-ups due today or overdue. Finally, call
-        send_teams_message once with a short summary: accounts that need
-        action with their next step, accounts on wait, and follow-ups due.
+        show_status_update once with send_to_teams=true: one customer row
+        with its status, a 1-2 sentence summary, and the top action or
+        follow-up. Include accounts on wait and follow-ups due.
 ```
 
 Change `timeZone` to an IANA time zone for your location. In the current routines extension, trigger fields such as `timeZone` are not expanded from azd environment variables; keep the chosen zone as a literal in `azure.yaml`. The extension also expects the camelCase property names shown above. Using `cron_expression`, `time_zone`, or `agent_name` causes routine deployment to fail validation.
 
-The routine prompt is intentionally explicit: it runs the review, checks follow-ups due today or overdue, and calls the proactive messaging tool once with a concise summary. Edit the prompt to change the routine's work or message. This sample sends a weekday summary even when there are no new customer changes.
+The routine runs the review, checks follow-ups due today or overdue, and sends one Adaptive Card to your Teams chat. Edit the prompt to change the routine's work or message. This sample sends a weekday summary even when there are no new customer changes.
 
 ## Step 4: Provision and deploy
 
@@ -161,10 +162,10 @@ The routine service is upserted by `azd deploy`. Removing it from `azure.yaml` a
 
 ## Step 5: Sideload the personal app
 
-Open the generated setup guide at `src/agent-framework-agent-basic-responses/TEAMS_APP_SETUP.md` for the bot name and package location. In Teams:
+Open the generated setup guide at `src/engagement-agent/TEAMS_APP_SETUP.md` for the bot name and package location. In Teams:
 
 1. Open **Apps** > **Manage your apps** > **Upload an app**.
-2. Select **Upload a custom app** and choose `src/agent-framework-agent-basic-responses/appPackage.zip`.
+2. Select **Upload a custom app** and choose `src/engagement-agent/appPackage.zip`.
 3. Add and open the app in a personal chat.
 4. Send a message such as: "What follow-ups are open?"
 
@@ -174,6 +175,8 @@ If your tenant has disabled custom app upload, an administrator must enable the 
 
 ## Step 6: Verify both directions
 
+The screenshots use fictional accounts and show the bot's default deployment name, `persistent-agent-example`. [Repack the Teams app](#step-4-provision-and-deploy) to display **Engagement Agent**.
+
 ### Teams to agent
 
 In the personal chat:
@@ -181,6 +184,10 @@ In the personal chat:
 1. Ask "What follow-ups are open?" and confirm the agent responds.
 2. Ask "Add a note to Adventure Works that we agreed to review the rollout checklist on Friday." Confirm the web app shows the note on the customer's timeline.
 3. Ask "Send me a Teams message saying the chat is connected." Confirm the tool reports success and the message arrives in the chat.
+
+You can also ask what's blocking a rollout. In this example, the agent uses Fabrikam's account records to identify an overdue security questionnaire and suggest next steps.
+
+![Screenshot of a Teams chat identifying the security questionnaire blocking Fabrikam's rollout and suggesting follow-ups.](../assets/images/teams-account-status-chat.png)
 
 The web app and Teams have separate chat histories, but changes to customer and engagement records are shared.
 
@@ -194,12 +201,20 @@ azd ai routine dispatch daily-review
 azd ai routine run list daily-review --top 5
 ```
 
-Confirm the run completed and a summary arrived in Teams. If the bot has not received a first message, dispatch will run but the agent's `send_teams_message` tool will report that no Teams chat is connected. Message the bot, then dispatch again.
+Confirm the run completed and a summary card arrived in the personal chat. If the card isn't delivered because no Teams chat is connected, message the bot, then dispatch again.
+
+If Teams desktop notifications are enabled on Windows, you may see a preview before opening the chat.
+
+![Screenshot of a Windows Teams notification previewing the daily review: Contoso needs attention, and Northwind can wait.](../assets/images/teams-daily-review-notification.png)
+
+In the chat, the card shows why Contoso needs attention and highlights the next action and due date.
+
+![Screenshot of the Teams Status summary card marking Contoso as Needs attention and highlighting the December 15 follow-up.](../assets/images/teams-daily-review-card.png)
 
 The schedule uses the timezone configured in `timeZone`; the cron expression runs at 8:00 AM, Monday through Friday. For local checks that do not invoke Azure, run the agent suite:
 
 ```powershell
-cd src/agent-framework-agent-basic-responses
+cd src/engagement-agent
 uv run pytest -q
 uv run ruff check .
 ```

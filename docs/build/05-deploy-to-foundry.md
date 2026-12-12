@@ -40,7 +40,7 @@ Foundry gives each hosted agent its own Microsoft Entra identity when you deploy
 
 ## Before you start
 
-- Complete step 4. From `src\agent-framework-agent-basic-responses`, `uv run pytest -q` passes.
+- Complete step 4. From `src\engagement-agent`, `uv run pytest -q` passes.
 - Your local azd environment `src-dev` works with `azd ai agent run`.
 - You're signed in to both tools with the same account: `azd auth login` and `az login`. The hook uses the Azure CLI.
 - You have **Owner** or **User Access Administrator** on the resource group that contains your Foundry project. azd needs it to create role assignments on the storage account.
@@ -49,12 +49,12 @@ Foundry gives each hosted agent its own Microsoft Entra identity when you deploy
 
 ## Step 1: Add the seed files to the agent folder
 
-`azd deploy` uploads only the agent's service folder, `src\agent-framework-agent-basic-responses`. The sample data in `samples\data` is outside that folder, so copy it into a `seed` folder the deployment includes:
+`azd deploy` uploads only the agent's service folder, `src\engagement-agent`. The sample data in `samples\data` is outside that folder, so copy it into a `seed` folder the deployment includes:
 
 ```powershell
-New-Item -ItemType Directory -Force src\agent-framework-agent-basic-responses\seed
-Copy-Item samples\data\*.json src\agent-framework-agent-basic-responses\seed\
-Get-ChildItem src\agent-framework-agent-basic-responses\seed
+New-Item -ItemType Directory -Force src\engagement-agent\seed
+Copy-Item samples\data\*.json src\engagement-agent\seed\
+Get-ChildItem src\engagement-agent\seed
 ```
 
 The last command lists `accounts.json`, `commitments.json`, and `signals.json`. These files are synthetic, so commit them with the code. Never put real customer data in `seed`.
@@ -62,7 +62,7 @@ The last command lists `accounts.json`, `commitments.json`, and `signals.json`. 
 ## Step 2: Add the storage packages
 
 ```powershell
-cd src\agent-framework-agent-basic-responses
+cd src\engagement-agent
 uv add azure-data-tables azure-storage-blob
 ```
 

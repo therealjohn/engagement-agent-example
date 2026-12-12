@@ -99,7 +99,7 @@ describe('meeting proposal cards', () => {
 
   describe('email and status cards', () => {
     const template = (name: string) => JSON.parse(readFileSync(
-      new URL(`../../../agent-framework-agent-basic-responses/cards/${name}.json`, import.meta.url), 'utf8',
+      new URL(`../../../engagement-agent/cards/${name}.json`, import.meta.url), 'utf8',
     ).replaceAll('{{draft_id}}', 'draft-0123456789ab'));
 
     it.each(['email-draft', 'status-update'])('accepts the real %s template in history and streaming', async name => {

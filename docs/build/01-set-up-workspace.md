@@ -24,8 +24,8 @@ You'll set up Python in step 2.
 ## Step 1: Clone the repository
 
 ```powershell
-git clone https://github.com/<owner>/persistent-agents.git
-cd persistent-agents
+git clone https://github.com/therealjohn/engagement-agent-example.git
+cd engagement-agent-example
 ```
 
 ## Step 2: Create your private data folder

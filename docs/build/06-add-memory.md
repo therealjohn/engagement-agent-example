@@ -133,7 +133,7 @@ Role propagation can take several minutes. This module grants model access to th
 
 ## Step 3: Use the sample's memory implementation
 
-The implementation is already included in `src/agent-framework-agent-basic-responses/engagement/memory.py`. If building along from step 5, add that module and the memory tests from the sample. Keep the provider-independent interface even when only Foundry is enabled.
+The implementation is already included in `src/engagement-agent/engagement/memory.py`. If building along from step 5, add that module and the memory tests from the sample. Keep the provider-independent interface even when only Foundry is enabled.
 
 `FoundryMemory` uses `azure-ai-projects` and `azure-identity`, already installed through the sample's Foundry packages. Its operations are:
 
@@ -194,7 +194,7 @@ Optional settings are `ENGAGEMENT_MEMORY_STORE` (default `engagement-memory`) an
 Run the existing memory tests:
 
 ```powershell
-cd src\agent-framework-agent-basic-responses
+cd src\engagement-agent
 uv run pytest -q tests\test_memory.py
 cd ..\..
 ```

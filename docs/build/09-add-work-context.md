@@ -259,6 +259,10 @@ Try these prompts in the playground:
 4. "Run a work scan." The agent should call `start_work_scan`, ask Work IQ several questions, and finish with `finish_work_scan`. Check the web app for new follow-ups and their evidence notes.
 5. Run "Run a work scan" again right away. It should not create the same follow-ups twice.
 
+Teams can also show a draft based on the sample account records, without reading Microsoft 365 activity. The draft is for review only: select **Edit** to revise it, then copy the text into Outlook when it's ready. The agent doesn't send it.
+
+![Screenshot of a Teams Email draft card asking for Fabrikam's security questionnaire, with an Edit button and no Send action.](../assets/images/teams-email-draft-card.png)
+
 ## Step 7: Test the routine
 
 Dispatch the routine instead of waiting for the schedule:
@@ -276,7 +280,7 @@ Confirm the run completed. If anything changed or needs your attention, a Teams 
 Run the local tests after any change to the agent code:
 
 ```powershell
-cd src/agent-framework-agent-basic-responses
+cd src/engagement-agent
 uv run pytest -q
 uv run ruff check .
 ```

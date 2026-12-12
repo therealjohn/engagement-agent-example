@@ -1,6 +1,6 @@
 # Engagement web app
 
-A web frontend for the engagement agent. It reads and writes the same Azure Tables and Blobs as the hosted agent in `src/agent-framework-agent-basic-responses`, and it chats with that agent through the Foundry project.
+A web frontend for the [Engagement Agent](../engagement-agent/README.md). It reads and writes the same Azure Tables and Blobs as the hosted agent and chats with it through the Foundry project.
 
 - `api/`: Fastify 5 + TypeScript. Serves `/api/*` and, in production, the built SPA from `client/dist`.
 - `client/`: Vite + React 19 + React Router 7.
