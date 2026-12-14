@@ -69,6 +69,21 @@ describe('itemsToMessages', () => {
   });
 });
 
+describe('delete approval cards', () => {
+  it('accepts the agent card in a stream and rejects different decision IDs', async () => {
+    const card = JSON.parse(readFileSync(new URL('../../../engagement-agent/cards/approval.json', import.meta.url), 'utf8'));
+    for (const action of card.actions) action.data.actionId = 'act-0123456789abcdef01234567';
+    const output = JSON.stringify({ message: 'Waiting for your approval.', adaptive_card: card });
+    expect(await collect([
+      { type: 'response.output_item.done', item: { type: 'function_call_output', call_id: 'c1', output } },
+    ])).toContainEqual(expect.objectContaining({ card, output: 'Waiting for your approval.' }));
+
+    const mismatched = structuredClone(card);
+    mismatched.actions[1].data.actionId = 'act-000000000000000000000000';
+    expect(displayCard(mismatched)).toBeUndefined();
+  });
+});
+
 describe('meeting proposal cards', () => {
   const requestId = 'meeting-0123456789abcdef01234567';
   const card = {

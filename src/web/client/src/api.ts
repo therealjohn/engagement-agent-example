@@ -68,7 +68,24 @@ export interface AttentionItem {
   customerId: string; customerName: string;
 }
 
+export interface AgentState { pausedUntil: string; paused: boolean }
+export interface InboxEvent {
+  id: string; type: string; origin: string; status: string; receivedAt: string; summary: string;
+}
+export interface InboxTimer {
+  id: string; kind: 'schedule' | 'follow_up'; enabled: boolean; firing: boolean; dueAt: string;
+  accountId: string; cron: string; timeZone: string; summary: string;
+}
+export interface Inbox { events: InboxEvent[]; timers: InboxTimer[]; dailyReview: InboxTimer | null }
+
 export interface Review { name: string; size: number; lastModified: string }
+export interface RunCosts {
+  days: { date: string; runs: number; inputTokens: number; cachedTokens: number; outputTokens: number }[];
+  expensive: {
+    id: string; trigger: string; status: string; startedAt: string;
+    inputTokens: number; cachedTokens: number; outputTokens: number;
+  }[];
+}
 
 export interface Thread { id: string; title?: string; accountId?: string; createdAt: string; updatedAt: string }
 export interface ToolCall { id: string; name: string; arguments: string; status: 'running' | 'completed' | 'failed'; output?: string; card?: Record<string, unknown> }
@@ -113,6 +130,16 @@ export const updateEmailDraft = (id: string, body: string) =>
   patch<{ body: string }>(`/api/email-drafts/${enc(id)}`, { body });
 export const readEmailDraft = (id: string) =>
   get<{ body: string; status: string }>(`/api/email-drafts/${enc(id)}`);
+
+export interface ApprovalState {
+  status: 'pending' | 'approved' | 'rejected' | 'expired' | 'failed';
+  summary: string;
+  result: string;
+}
+
+export const readApproval = (id: string) => get<ApprovalState>(`/api/actions/${enc(id)}`);
+export const decideApproval = (id: string, decision: 'approve' | 'reject') =>
+  post<ApprovalState>(`/api/actions/${enc(id)}/${decision}`);
 
 export type CustomerInput = Partial<Omit<Customer, 'id' | 'health' | 'openFollowUps' | 'overdueFollowUps' | 'openBlockers' | 'label'>>;
 type Nullable<T> = { [K in keyof T]?: T[K] | null };
@@ -164,6 +191,12 @@ export const api = {
   deleteFollowUpNote: (id: string) => del(`/api/followup-notes/${enc(id)}`),
 
   attention: () => get<{ items: AttentionItem[]; counts: Record<AttentionGroup, number> }>('/api/attention'),
+  agentState: () => get<AgentState>('/api/agent-state'),
+  updatePause: (pausedUntil: string) => patch<AgentState>('/api/agent-state', { pausedUntil }),
+  inbox: () => get<Inbox>('/api/inbox'),
+  runCosts: () => get<RunCosts>('/api/run-costs'),
+  cancelTimer: (id: string) => post<void>(`/api/timers/${enc(id)}/cancel`),
+  setDailyReview: (enabled: boolean) => patch<InboxTimer>('/api/timers/daily-review', { enabled }),
 
   labels: () => get<Label[]>('/api/labels'),
   createLabel: (input: Omit<Label, 'id'>) => post<Label>('/api/labels', input),

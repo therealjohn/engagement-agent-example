@@ -1,18 +1,6 @@
 # 2. Run a daily review on sample data
 
-**Status:** Written. The code in this guide passes its offline tests; the local run against a Foundry model hasn't been tested end to end yet. Please report steps that differ from what you see.
-
-## Goal
-
-At the end of this step you have a hosted-agent project that runs on your machine and:
-
-- Reads customer accounts, telemetry signals, and open commitments from `ENGAGEMENT_DATA_ROOT/inputs/`.
-- Decides in code which accounts need attention today, so the model can't skip an account or invent a trigger.
-- Asks the Foundry model for a next step, or a reason to wait, for each account that needs attention.
-- Checks the model's proposals and writes the plan to `ENGAGEMENT_DATA_ROOT/output/plan-YYYY-MM-DD.md`.
-- Adds new customers, signals, and commitments when you describe them in conversation, so you never edit the JSON by hand.
-
-The agent doesn't send messages, schedule meetings, or remember anything between days. Later steps add those capabilities.
+Account records don't tell you which customers to contact today. Build a local agent that selects accounts for review in code, asks your Foundry model to propose next steps, and validates its proposals before saving the plan. You'll finish with a dated Markdown review covering every sample account. The agent doesn't send messages or schedule meetings.
 
 ## How it fits together
 
@@ -34,7 +22,7 @@ The model is responsible for judgment: what to do next and why. Code is responsi
 - [Step 1](01-set-up-workspace.md) complete: tools signed in, a Foundry project with a chat model deployment, and `ENGAGEMENT_DATA_ROOT` set.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/). The scaffold uses it to manage Python 3.13 and dependencies, so you don't need to install Python separately.
 
-All commands are PowerShell, run from the repository root unless a step says otherwise.
+Run PowerShell commands from your `engagement-agent-build` root unless a step says otherwise. Scaffold in that workspace, not in the completed sample clone, which already has `azure.yaml` and agent code.
 
 ## Step 1: Scaffold the agent project
 
@@ -53,7 +41,7 @@ All commands are PowerShell, run from the repository root unless a step says oth
     | Azure subscription | The subscription that contains your step 1 Foundry project |
     | Foundry project | **Use an existing project**, then pick the project you created in step 1. Don't create a new one. |
     | Model deployment | **Use an existing deployment**, then pick the chat model deployment from step 1. Don't deploy a new model. |
-    | Environment name | Accept the default, or enter a short name such as `dev` |
+    | Environment name | `src-dev`, the local environment used in step 5 |
 
     `azd` saves the project endpoint and deployment name in `.azure/<environment>/.env`. Check them with `azd env get-values`; you don't need to copy them anywhere.
 
@@ -98,7 +86,7 @@ All commands are PowerShell, run from the repository root unless a step says oth
         $env:ENGAGEMENT_DATA_ROOT = [Environment]::GetEnvironmentVariable("ENGAGEMENT_DATA_ROOT", "User")
     }
     if (-not $env:ENGAGEMENT_DATA_ROOT) {
-        throw "Set ENGAGEMENT_DATA_ROOT as described in stage 1, step 2."
+        throw "Set ENGAGEMENT_DATA_ROOT as described in chapter 1, step 2."
     }
     azd env set ENGAGEMENT_DATA_ROOT "$env:ENGAGEMENT_DATA_ROOT"
     ```
@@ -112,8 +100,6 @@ All commands are PowerShell, run from the repository root unless a step says oth
     ```
 
     The first run installs dependencies and opens Agent Inspector in your browser. In Inspector, send `Say hello in five words.` A short reply confirms that the local run can reach your model with your Entra ID sign-in. Stop the agent with `Ctrl+C` in the terminal.
-
-Run every command in the rest of this guide from the repository root unless a step says otherwise. Steps that need the agent folder use `cd` to enter it, then `cd ..\..` to return to the repository root.
 
 ## Step 2: Load the sample data
 
@@ -169,7 +155,7 @@ Tailwind's completed training commitment is past due but doesn't count, because 
 
 ## Step 3: Add the data store
 
-This module reads and writes the three JSON files and rejects bad data with a clear message. It also refuses to run if `ENGAGEMENT_DATA_ROOT` is missing or points inside the repository, so customer data can't end up in a commit.
+This module reads and writes the three JSON files and rejects invalid records. It also refuses to run if `ENGAGEMENT_DATA_ROOT` is missing or points inside the repository.
 
 1. From the repository root, create the package folder:
 
@@ -972,12 +958,7 @@ The tests run the review rules against a copy of the sample data in a temporary 
 
 ## Check your work
 
-Step 2 is complete when:
-
-- `uv run pytest -q` passes in the service folder.
-- The local agent writes `plan-2026-12-10.md` under `ENGAGEMENT_DATA_ROOT\output\` with one section for each account.
-- The agent adds a customer that you describe, and the next review includes it.
-- Nothing under `ENGAGEMENT_DATA_ROOT` appears in the repository. From the repository root, `git status --short` should list only the source, test, and `.gitignore` changes from this step.
+Expect `19 passed` for the tests you added in this chapter. The first Inspector run should save `plan-2026-12-10.md` under `ENGAGEMENT_DATA_ROOT\output\` with five account sections. After you add Wide World Importers and rerun the same review, the same file should have six sections and flag the new account for attention. No inputs or plans should appear in `git status --short` at the repository root.
 
 ## Troubleshooting
 
@@ -997,7 +978,7 @@ This step creates no Azure resources. Each review uses several model calls on yo
 
 To reset the sample, delete the files in `ENGAGEMENT_DATA_ROOT\inputs\` and `ENGAGEMENT_DATA_ROOT\output\`, then repeat step 2.
 
-## Next
+## Next step
 
 In step 3, [Use your own data privately](03-use-private-data.md), you'll run the same agent against a separate set of private inputs.
 

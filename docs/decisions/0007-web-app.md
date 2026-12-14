@@ -1,10 +1,6 @@
 # Web app architecture
 
-**Status:** Verified (2026-12-11). The React client, Fastify API, Container Apps infrastructure, and Entra sign-in are implemented and deployed.
-
-## Question
-
-How should a person inspect and correct the engagement ledger, and chat with the agent, without exposing Azure credentials to browser code?
+Put record editing and agent chat behind the same web API. It applies request validation and keeps Azure credentials out of browser code. One Azure Container App serves the React client and Fastify API, so this sample doesn't need two deployments or cross-origin configuration.
 
 ## Requirements
 
@@ -47,7 +43,7 @@ Each user deploys an independent copy. The app does not add per-record ownership
 - The API has broad access to the deployment's shared data. The Entra allowed-principal policy restricts who can reach the app, but it does not provide per-user data isolation. Each person should deploy their own instance.
 - The web app and agent share the storage schema. Schema changes must remain compatible with both clients, and writes should preserve properties owned by the other client.
 - The API can change independently of the React UI, but both are built and deployed together in one container image.
-- Local development requires Azure permissions and reaches the hosted environment's data. Use synthetic data until you have reviewed the [private data boundary](../private-data.md).
+- Local development requires Azure permissions and reaches the hosted environment's data. Use synthetic data until you've checked [where pilot data goes](../private-data.md).
 - Deleting the storage account removes both the web app's and agent's ledger data. It is not a web-only cleanup action.
 
 ## Sources

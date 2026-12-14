@@ -1,8 +1,6 @@
 # 4. Remember commitments between reviews
 
-**Status:** Guide written. The SQLite walkthrough hasn't been run end to end.
-
-At the end of this step, the local agent keeps the team's accepted follow-ups in a SQLite database under `ENGAGEMENT_DATA_ROOT/state/`. An open follow-up can trigger a later review; completing it stops it from triggering again.
+Yesterday's plan might propose a follow-up, but it doesn't track whether anyone accepted or finished it. Store accepted follow-ups in SQLite and include overdue ones in the review rules. You'll be able to restart the agent, find the same follow-up, and verify that completing it stops it from triggering another review.
 
 The existing JSON files remain the source for accounts, signals, and source commitments. SQLite holds follow-ups the team explicitly accepts. A model proposal in a plan is not automatically saved as a commitment. The agent can't contact customers or perform the follow-up.
 
@@ -11,7 +9,7 @@ The existing JSON files remain the source for accounts, signals, and source comm
 - Complete step 2 and, if useful, step 3. Have accounts, signals, and commitments in the active `ENGAGEMENT_DATA_ROOT`.
 - Start from the repository root. The step 2 agent source is under `src\engagement-agent`.
 - This step uses Python's built-in `sqlite3` module. No package install or Azure resource is needed.
-- State, database backups, and plans contain customer information. Keep them outside the repository. See the [private data boundary](../private-data.md).
+- Keep state, database backups, and plans outside the repository if they contain [pilot data](../private-data.md).
 
 ## Step 1: Back up the data folder
 
@@ -395,11 +393,7 @@ The database is at `ENGAGEMENT_DATA_ROOT\state\engagement.sqlite3`. Keep it outs
 
 ## Check your work
 
-Step 4 is complete when:
-
-- Tests pass without calling Foundry.
-- An explicitly accepted follow-up remains after an agent restart.
-- Completing the follow-up removes it from the open list and from later review triggers.
+Expect the offline tests to pass without calling Foundry. In Inspector, the follow-up from the restart test should still appear in the open list after restart. Once you complete it, it should disappear from the open list and stop triggering the review, even if the account still needs attention for a different reason.
 - A model proposal alone does not create a follow-up.
 - The database remains under `ENGAGEMENT_DATA_ROOT`, outside the repository.
 
@@ -417,9 +411,9 @@ Step 4 is complete when:
 
 SQLite has no service charge. Reviews in Inspector still call your Foundry model and incur its usual usage charges. The database and its backup are private state; keep them under your data-handling policy. Don't delete the database to reset sample inputs, because doing so also removes accepted follow-ups.
 
-## Next
+## Next step
 
-[Step 5](05-deploy-to-foundry.md) deploys the agent to Foundry as a hosted agent and moves its data to Azure Table and Blob Storage, so it outlives any one session.
+[Deploy the agent to Foundry](05-deploy-to-foundry.md) so hosted runs can use shared storage without depending on your machine.
 
 ## Sources
 

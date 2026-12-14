@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { Context } from '../app.js';
-import { contactNames, enrichFollowUp, loadSnapshot } from '../crm.js';
+import { contactNames, deleteFollowUp, enrichFollowUp, loadSnapshot } from '../crm.js';
 import { buildAttention, isoDate, type Account, type FollowUp } from '../domain.js';
 import { HttpError } from '../errors.js';
 import {
@@ -81,9 +81,7 @@ export function followUpRoutes(app: FastifyInstance, context: Context) {
 
   app.delete('/api/followups/:id', async (request, reply) => {
     const { id } = parse(idParam, request.params);
-    const [itemSteps, itemNotes] = await Promise.all([steps().list({ followupId: id }), notes().list({ followupId: id })]);
-    await Promise.all([...itemSteps.map((s) => steps().delete(s.id)), ...itemNotes.map((n) => notes().delete(n.id))]);
-    await followUps().delete(id);
+    await deleteFollowUp(tables, id);
     return reply.status(204).send();
   });
 

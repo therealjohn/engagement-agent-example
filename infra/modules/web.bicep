@@ -28,6 +28,7 @@ var roles = {
   acrPull: '7f951dda-4ed3-4680-a7ca-43fe172d538d'
   tableDataContributor: '0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3'
   blobDataContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+  queueMessageSender: 'c6a89b2d-59bc-44d0-9896-0f6e12d7b80a'
   azureAiUser: '53ca6127-db72-4b80-b1b0-d745d6d5456d'
 }
 
@@ -72,6 +73,14 @@ resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
 
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' existing = {
   name: storageAccountName
+
+  resource queueService 'queueServices' existing = {
+    name: 'default'
+
+    resource wake 'queues' existing = {
+      name: 'wake'
+    }
+  }
 }
 
 resource foundryAccount 'Microsoft.CognitiveServices/accounts@2025-04-01-preview' existing = {
@@ -105,6 +114,16 @@ resource blobAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     principalId: identity.properties.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.blobDataContributor)
+  }
+}
+
+resource wakeAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  scope: storage::queueService::wake
+  name: guid(storage::queueService::wake.id, identity.id, roles.queueMessageSender)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.queueMessageSender)
   }
 }
 
@@ -173,6 +192,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'AZURE_CLIENT_ID', value: identity.properties.clientId }
             { name: 'ENGAGEMENT_TABLE_ENDPOINT', value: storage.properties.primaryEndpoints.table }
             { name: 'ENGAGEMENT_BLOB_ENDPOINT', value: storage.properties.primaryEndpoints.blob }
+            { name: 'ENGAGEMENT_QUEUE_ENDPOINT', value: storage.properties.primaryEndpoints.queue }
             { name: 'FOUNDRY_PROJECT_ENDPOINT', value: projectEndpoint }
             { name: 'AGENT_NAME', value: agentName }
           ]
@@ -181,7 +201,7 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
       scale: { minReplicas: 0, maxReplicas: 1 }
     }
   }
-  dependsOn: [acrPull]
+  dependsOn: [acrPull, wakeAccess]
 }
 
 resource auth 'Microsoft.App/containerApps/authConfigs@2024-10-02-preview' = {

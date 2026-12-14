@@ -1,15 +1,13 @@
 # 3. Use your own data privately
 
-**Status:** Guide written. The private-data walkthrough hasn't been run end to end.
-
-Run the [step 2 agent](02-run-daily-review.md) against a small set of your own accounts. Keep the synthetic inputs and plans intact so you can switch back. The agent's tools and review rules stay the same; only its input data changes.
+Synthetic records prove the review works, but they don't tell you whether it fits your team's data. Point the [step 2 agent](02-run-daily-review.md) at a separate pilot folder containing approved account records. You'll save one review for your pilot accounts and switch back without changing the sample data.
 
 This step uses local copies of source records so you can check what the model sees before giving an agent live access to a CRM, telemetry service, or account-manager workspace. It doesn't connect to or write back to those systems. No Azure resources are created, but model calls use your existing Foundry deployment and incur its usual charges.
 
 ## Before you start
 
 - Complete step 2 through the sample review, including setting `ENGAGEMENT_DATA_ROOT` in the selected `azd` environment. Stop the sample run with `Ctrl+C`.
-- Choose two or three accounts that you're authorized to use with the selected Foundry project and model deployment. A local agent still sends prompts and tool results to the model. Inspector also shows request and tool details. Check your organization's policies for this data and keep transcripts, traces, and plans private. Use invented values if approval is unclear. See the [private data boundary](../private-data.md).
+- Choose two or three accounts that you're authorized to use with the selected Foundry model deployment. A local agent still sends prompts and tool results to the model. Review [where pilot data goes](../private-data.md) and use synthetic records if the service isn't approved for your data.
 - Pick a review date. Include one account with a clear trigger, such as a commitment due before that date, and one with a meeting after that date and no overdue commitments or signals at threshold. Include only fields needed for the review. Leave out contact details, raw logs, and notes unrelated to the decision.
 
 Run the PowerShell commands from the repository root unless told otherwise. Keep the same terminal open so it retains the folder paths.
@@ -21,7 +19,7 @@ Run the PowerShell commands from the repository root unless told otherwise. Keep
     ```powershell
     $sampleRoot = azd env get-value ENGAGEMENT_DATA_ROOT
     if ($LASTEXITCODE -ne 0 -or -not $sampleRoot) {
-        throw "Set ENGAGEMENT_DATA_ROOT in azd as described in stage 2, step 1."
+        throw "Set ENGAGEMENT_DATA_ROOT in azd as described in chapter 2, step 1."
     }
     $sampleRoot
     ```
@@ -182,6 +180,6 @@ Confirm the value is the original sample folder. The pilot run doesn't change th
 | Inspector still shows sample accounts | Check the selected `azd` environment and its `ENGAGEMENT_DATA_ROOT`. Stop the old run and restart after setting the pilot path. |
 | No new plan file was saved | Check the reply for validation problems. If validation fails, an older plan for the same date isn't replaced. |
 
-## Next
+## Next step
 
-Step 4 adds SQLite for follow-ups the team accepts and whether they are complete. Account, signal, and source-commitment snapshots remain in `inputs/`.
+[Remember commitments between reviews](04-remember-commitments.md) by storing accepted follow-ups and their completion in SQLite. Account, signal, and source-commitment snapshots stay in `inputs/`.

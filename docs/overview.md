@@ -1,32 +1,11 @@
-# Documentation map
+# Explore the engagement agent
 
-This documentation has three connected paths. All of them describe the same example rather than separate implementations.
+The [customer engagement workflow](project-definition.md) shows how a review uses the state left by earlier runs, and what Foundry and Azure handle in the sample.
 
-| Path | Purpose | Start with |
-|---|---|---|
-| Concepts | Persistent-agent patterns, independent of any product. | [Building persistent, always-on, and proactive agents](persistent-agents-guide.md) |
-| Build along | Microsoft-stack choices, implemented in small steps you can run and check. | [Build-along overview](build/README.md), then [step 1](build/01-set-up-workspace.md) |
-| Reference | The sample's layout, configuration, and architecture, for adapting it. | [Reference](reference/README.md) |
-
-Supporting pages:
-
-- [Project definition](project-definition.md): the customer engagement scenario and its success criteria.
-- [Private data boundary](private-data.md): how to use real data without it entering the repository.
-- [Decision records](decisions/README.md): why each Microsoft technology was chosen, and what was considered instead.
-
-## Current state
-
-| Area | State |
+| If you want to | Start here |
 |---|---|
-| Conceptual guide | Complete |
-| Decision records | Runtime, review surface, state store, model access, documentation site, agent memory, and web app |
-| Build along | Steps 1 through 9 written; step 9 (Microsoft 365 work context) is not yet tested end to end; the unnumbered polish guide is deferred |
-| Optional memory provider | Empirical setup and switching in [Use another memory service](build/other-memory-services.md) |
-| Sample code | Agent, web app, tests, infrastructure, and synthetic data through step 9 |
-| Documentation site | MkDocs (shadcn theme) configuration and publishing workflow added; not yet published |
-
-## Writing conventions
-
-Each page states whether it describes planned, implemented, or tested behavior. Reference pages describe only what the sample actually implements and label anything else as planned.
-
-Use relative Markdown links so pages work on GitHub and on the published site. Add new pages to `mkdocs.yml`. GitHub Pages publishes only the `docs/` folder, never private data or runtime output.
+| Decide whether your workflow needs an agent that runs again later | [Persistent agent patterns](persistent-agents-guide.md) |
+| Build and test a daily customer review, then add persistence and scheduling | [Build along](build/README.md) |
+| Find where to change the code, infrastructure, or settings | [Architecture and configuration](reference/README.md) |
+| Compare another service or deployment pattern | [Technology choices](decisions/README.md) |
+| Find out what leaves your machine when testing with approved records | [Use customer data in a pilot](private-data.md) |

@@ -74,6 +74,12 @@ def _new_row(prefix: str, **values) -> dict:
     return {"id": f"{prefix}-{uuid.uuid4().hex}", **values, "created_at": now, "updated_at": now}
 
 
+async def _request_delete(tool_name: str, record_id: str) -> str:
+    from teams import request_delete
+
+    return await request_delete(tool_name, record_id)
+
+
 # Accounts
 
 
@@ -115,18 +121,9 @@ def update_account(
 
 
 @tool(approval_mode="never_require")
-def delete_account(
-    account_id: AccountId,
-    confirmed: Annotated[bool, Field(description="True only after the user confirmed this permanent delete.")],
-) -> str:
-    """Permanently delete a customer and everything recorded for it. Prefer archiving."""
-    if not confirmed:
-        return "Ask the user to confirm the delete first, and suggest archiving instead."
-    if not _known_account(account_id):
-        return f"Unknown account {account_id!r}."
-    counts = store.delete_account(account_id)
-    removed = ", ".join(f"{count} {name}" for name, count in counts.items() if count and name != "accounts")
-    return f"Deleted account {account_id}" + (f" and {removed}." if removed else ".")
+async def delete_account(account_id: AccountId) -> str:
+    """Request approval to permanently delete a customer and its related records. Prefer archiving."""
+    return await _request_delete("delete_account", account_id)
 
 
 # Notes and updates
@@ -185,9 +182,9 @@ def update_note(
 
 
 @tool(approval_mode="never_require")
-def delete_note(note_id: Annotated[str, Field(description="Note id from list_notes.")]) -> str:
-    """Delete a note or status update the user asked to remove."""
-    return f"Deleted note {note_id}." if store.delete_record("notes", note_id) else f"Unknown note {note_id!r}."
+async def delete_note(note_id: Annotated[str, Field(description="Note id from list_notes.")]) -> str:
+    """Request approval to delete a note or status update."""
+    return await _request_delete("delete_note", note_id)
 
 
 # Contacts (stakeholders)
@@ -239,9 +236,9 @@ def update_contact(
 
 
 @tool(approval_mode="never_require")
-def delete_contact(contact_id: Annotated[str, Field(description="Contact id from list_contacts.")]) -> str:
-    """Remove a stakeholder the user asked to delete."""
-    return f"Deleted contact {contact_id}." if store.delete_record("contacts", contact_id) else f"Unknown contact {contact_id!r}."
+async def delete_contact(contact_id: Annotated[str, Field(description="Contact id from list_contacts.")]) -> str:
+    """Request approval to delete a stakeholder."""
+    return await _request_delete("delete_contact", contact_id)
 
 
 # Labels
@@ -283,14 +280,9 @@ def update_label(
 
 
 @tool(approval_mode="never_require")
-def delete_label(label_id: Annotated[str, Field(description="Label id from list_labels.")]) -> str:
-    """Delete a label and remove it from the customers that use it."""
-    if not store.delete_record("labels", label_id):
-        return f"Unknown label {label_id!r}."
-    cleared = [row["id"] for row in store.list_records("accounts") if row.get("industry_label_id") == label_id]
-    for account_id in cleared:
-        store.update_record("accounts", account_id, {"industry_label_id": "", "updated_at": state.utc_now()})
-    return f"Deleted label {label_id}" + (f" and cleared it from {', '.join(cleared)}." if cleared else ".")
+async def delete_label(label_id: Annotated[str, Field(description="Label id from list_labels.")]) -> str:
+    """Request approval to delete a label and remove it from customers using it."""
+    return await _request_delete("delete_label", label_id)
 
 
 # Blockers
@@ -352,9 +344,9 @@ def update_blocker(
 
 
 @tool(approval_mode="never_require")
-def delete_blocker(blocker_id: Annotated[str, Field(description="Blocker id from list_blockers.")]) -> str:
-    """Delete a blocker the user asked to remove. Resolve it instead if it was fixed."""
-    return f"Deleted blocker {blocker_id}." if store.delete_record("blockers", blocker_id) else f"Unknown blocker {blocker_id!r}."
+async def delete_blocker(blocker_id: Annotated[str, Field(description="Blocker id from list_blockers.")]) -> str:
+    """Request approval to delete a blocker. Resolve it instead if it was fixed."""
+    return await _request_delete("delete_blocker", blocker_id)
 
 
 # Follow-up details
@@ -410,9 +402,9 @@ def update_follow_up(
 
 
 @tool(approval_mode="never_require")
-def delete_follow_up(follow_up_id: Annotated[str, Field(description="Follow-up id.")]) -> str:
-    """Delete a follow-up the user asked to remove, with its steps and notes."""
-    return f"Deleted follow-up {follow_up_id}." if state.get_store().delete(follow_up_id) else f"Unknown follow-up {follow_up_id!r}."
+async def delete_follow_up(follow_up_id: Annotated[str, Field(description="Follow-up id.")]) -> str:
+    """Request approval to delete a follow-up with its steps and notes."""
+    return await _request_delete("delete_follow_up", follow_up_id)
 
 
 @tool(approval_mode="never_require")
@@ -448,9 +440,9 @@ def update_follow_up_step(
 
 
 @tool(approval_mode="never_require")
-def delete_follow_up_step(step_id: Annotated[str, Field(description="Step id from get_follow_up.")]) -> str:
-    """Remove a follow-up step."""
-    return f"Deleted step {step_id}." if store.delete_record("followupsteps", step_id) else f"Unknown step {step_id!r}."
+async def delete_follow_up_step(step_id: Annotated[str, Field(description="Step id from get_follow_up.")]) -> str:
+    """Request approval to delete a follow-up step."""
+    return await _request_delete("delete_follow_up_step", step_id)
 
 
 @tool(approval_mode="never_require")

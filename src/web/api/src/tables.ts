@@ -5,7 +5,7 @@ import { HttpError } from './errors.js';
 
 /** Entity-level access to one table. The real one wraps TableClient; tests use an in-memory fake. */
 export interface RawTable {
-  list(filter?: Record<string, string>): Promise<Entity[]>;
+  list(filter?: Record<string, string>, select?: string[]): Promise<Entity[]>;
   get(rowKey: string): Promise<{ entity: Entity; etag?: string } | null>;
   /** Throws HttpError 409 when the row already exists. */
   create(entity: Entity): Promise<void>;
@@ -19,7 +19,8 @@ export type RawTableFactory = (name: string) => RawTable;
 
 export const TABLES = [
   'accounts', 'signals', 'commitments', 'followups', 'followupsteps', 'followupnotes',
-  'contacts', 'notes', 'blockers', 'labels', 'attachments', 'threads', 'workcontext',
+  'contacts', 'notes', 'blockers', 'labels', 'attachments', 'threads', 'workcontext', 'pendingactions',
+  'inbox', 'timers', 'agentstate', 'runs', 'outbox', 'scans', 'processed',
 ] as const;
 export type TableName = typeof TABLES[number];
 
@@ -148,11 +149,13 @@ export function azureTableFactory(endpoint: string, credential: TokenCredential)
       }
     };
     return {
-      async list(filter = {}) {
+      async list(filter = {}, select) {
         const rows: Entity[] = [];
 
         try {
-          for await (const entity of client.listEntities({ queryOptions: { filter: buildFilter(filter) } })) {
+          for await (const entity of client.listEntities({
+            queryOptions: { filter: buildFilter(filter), select: select && ['PartitionKey', 'RowKey', ...select] },
+          })) {
             rows.push(fromSdk(entity as TableEntityResult<Entity>));
           }
         } catch (error) {

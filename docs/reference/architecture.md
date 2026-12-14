@@ -1,49 +1,52 @@
 # Architecture
 
-**Status:** The hosted agent, shared state store, memory, web app, and Teams surface are implemented through step 8. Step 9 Microsoft 365 work context is written and unit tested but not yet tested end to end.
+Foundry Agent Service hosts the Python agent. Azure Functions starts scheduled work, and Azure Storage holds the data that must outlast a conversation. The web app and Teams use the same engagement ledger, so a change made through one surface is visible from the other.
 
 ## Components
 
 ```mermaid
 flowchart LR
-    R[Foundry routines<br>daily review, 4-hour work scan] --> A
-    Y[You in Teams] <-->|questions,<br>corrections| A
+    T[(Timers)] --> F[Azure Functions worker]
+    API -->|external events and decisions| I[(Inbox)]
+    F -->|due timer events| I
+    I -->|pending events| F
+    F -->|background Responses call| A[Foundry hosted agent<br>Agent Framework, Python]
+    Y[You in Teams] <-->|Activity protocol| A
     W[You in web app] <--> API[React + Fastify<br>Container App]
-    API <--> S
+    API <--> S[(Engagement ledger and plans<br>Azure Tables and Blobs)]
     API <-->|streaming chat| A
-    subgraph A[Hosted agent: Agent Framework, Python]
-        L[Load priorities, signals,<br>and open commitments] --> C[Find candidates<br>deterministic rules]
-        C --> J[Judge and explain<br>model call]
-        J --> V[Validate output<br>and apply approval rules]
-    end
-    A <--> S[(Engagement state<br>local: JSON + SQLite<br>hosted: Azure Tables + Blob)]
+    A <--> S
     A --> M[Foundry model deployment]
-    A --> D[Data sources<br>sample files or private inputs]
-    A --> O[Local preview<br>plan-date.md, steps 2-4]
-    A -->|ask_work_iq| WIQ[Work IQ toolbox, step 9<br>meetings, chats, email]
-    A <--> MEM[(Foundry memory, step 6<br>MemoryBackend interface<br>optional external adapter)]
+    A -->|interactive, via read-only helpers| WIQ[Work IQ toolbox]
+    A -->|approval decisions| I
+    A --> OUT[(Proactive Teams outbox)]
+    OUT -->|agent's Teams adapter| Y
+    A <--> MEM[(Optional memory store)]
 ```
 
-## Run lifecycle (step 2 scope)
+Chat goes directly to the hosted agent; background work enters through the inbox. Both paths use the same owner lease to avoid overlapping runs. The deployment has one owner. It doesn't partition records for multiple users.
 
-1. A trigger starts the run: you, locally, or a Foundry routine once hosted.
-2. The agent loads priority accounts, recent telemetry signals, and open commitments from the configured data source and the state store.
-3. Code, not the model, selects candidate accounts: priority accounts with no next engagement, overdue commitments, and signals above a threshold.
-4. The model reviews each candidate and proposes a next step or an explicit reason to wait, citing the evidence it used.
-5. Code validates the response: every priority account is covered, every proposal cites known evidence, and every commitment has an owner and date.
-6. The agent writes the plan message to `ENGAGEMENT_DATA_ROOT/output/plan-<date>.md` locally, or to the `plans` blob container when hosted, and records the run in the state store. The web app (step 7) provides a UI and chat over the shared ledger. Teams delivery is added in step 8.
+## Review lifecycle
 
-Nothing is sent, booked, or changed outside the state store in this scope.
+1. A chat message, local command, or due timer starts the review. In the hosted background path, the worker loads an event from the inbox and calls the agent through the Responses endpoint.
+2. The agent reads accounts, signals, and commitments. Code selects accounts with no next engagement, overdue work, or signals at or above their thresholds.
+3. The model proposes actions using that evidence. Code checks coverage and evidence references before saving the review.
+4. The agent writes the plan to `ENGAGEMENT_DATA_ROOT/output/plan-<date>.md` locally or the `plans` blob container when hosted. A scheduled review prepares a proactive Teams card.
+
+The [run ledger](../build/11-record-every-run.md) records the trigger, outcome, and tool count. Stable effect keys reduce duplicate actions when a run is retried. The [outbox](../build/16-deliver-through-an-outbox.md) stores proactive messages before sending them. A message deferred during quiet hours is delivered by a later agent run, not by a separate timer.
+
+## Delete approval lifecycle
+
+A model-facing delete tool stores a pending request and marks the run `deferred`. The approval card in Teams or web chat identifies the record. When you select **Delete** or **Keep**, the handler uses an ETag to apply the decision to the pending row. Only the winning approval executes the stored operation; it doesn't need another model call.
+
+The handler [publishes the recorded outcome](../build/13-add-an-event-inbox-and-timers.md) to the inbox. The worker can summarize the result but can't replay the delete.
 
 ## Where each concern is handled
 
-| Concern | Handled by |
+| Concern | Where to change it |
 |---|---|
-| Schedule | Foundry routine (hosted); manual run (local) |
-| Durable state | Local files and SQLite, or Azure Table and Blob Storage when hosted ([0002](../decisions/0002-engagement-state-store.md)) |
-| Memory of instructions, preferences, and outcomes | Foundry memory through `MemoryBackend` in step 6 ([0006](../decisions/0006-agent-memory.md)); [optional Empirical adapter](../build/other-memory-services.md) |
-| Model access | Foundry project deployment with Entra ID ([0003](../decisions/0003-model-access.md)) |
-| Review and corrections | Web app from step 7 ([0007](../decisions/0007-web-app.md)); Teams chat and proactive messages from step 8 ([0005](../decisions/0005-review-surface.md)) |
-| Approval of side effects | Application code: explicit-only `add_follow_up`; the step 9 work scan needs evidence, a source key, and a per-scan cap; email is draft-only ([0008](../decisions/0008-work-context.md)) |
-| Private data separation | `ENGAGEMENT_DATA_ROOT` outside the repository ([configuration](configuration.md)) |
-| Microsoft 365 identity | Delegated Work IQ OAuth connection; the work-scan routine runs as its creator ([0008](../decisions/0008-work-context.md)) |
+| Model, tools, and validation | `src/engagement-agent/main.py` and `engagement/review.py`. Select the [Foundry model deployment](configuration.md#foundry-settings) through configuration. |
+| Shared records and local state | `engagement/azure_storage.py` for Azure Tables and Blobs; `engagement/store.py` and `engagement/state.py` for JSON and SQLite. |
+| Scheduled and background work | `src/web/worker/src/worker.ts` and `functions.ts`. The minute tick and optional Storage Queue wake drain the same inbox. |
+| Preferences and standing instructions | `engagement/memory.py` and its `MemoryBackend` adapters. Memory doesn't replace the engagement ledger. |
+| Work IQ and scan recovery | `work_context.py` and `helpers.py`. Scans save checkpoints and use deterministic record IDs. A worker's managed identity doesn't inherit the user's consent; keep unattended Work IQ scans disabled. |

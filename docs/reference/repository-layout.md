@@ -1,6 +1,6 @@
 # Repository layout
 
-**Status:** Documentation layout and site configuration exist. Folders marked *planned* are created by the build-along step that needs them.
+Start in `src/engagement-agent/` to change review or tool behavior, `src/web/` to change how people interact with the agent, and `infra/` to change what Azure provisions.
 
 ```text
 persistent-agents/
@@ -10,37 +10,45 @@ persistent-agents/
   .gitignore                 Secondary safeguard for local and generated files
   .github/workflows/docs.yml Builds and publishes docs/ to GitHub Pages
   docs/
-    README.md                Documentation home
-    persistent-agents-guide.md   Concepts, independent of any product
-    project-definition.md    The example scenario and its success criteria
-    private-data.md          Rules for using real data outside the repository
-    decisions/               Decision records for Microsoft-stack choices
+    index.md                 Documentation home
+    persistent-agents-guide.md   Persistent agent patterns
+    project-definition.md    Customer engagement workflow
+    private-data.md          Data handling for a customer pilot
+    decisions/               Technology choices and trade-offs
     build/                   Build-along steps
     reference/               This section
-  azure.yaml                 azd agent and web services, Foundry connection, and postdeploy hooks
-  infra/                     Bicep for shared storage and the web app (steps 5 and 7)
+  azure.yaml                 azd agent, web, and worker services, Foundry connections, and postdeploy hooks
+  infra/                     Bicep for shared storage, the web app, and the Functions worker (steps 5, 7, and 13)
   scripts/grant-agent-storage.ps1
                              postdeploy hook: grants the agent identity storage roles (step 5)
   samples/data/              Synthetic accounts, signals, and commitments to copy into the private data folder
   src/engagement-agent/
     main.py                  Agent entry point, tools, and instructions (step 2)
-    engagement/              Data store and review rules (step 2); follow-up store (step 4);     Azure storage backend, azure_storage.py (step 5); memory interface and backends, memory.py (step 6)
-        tests/                   Tests that run without a model or Azure (step 2); memory tests, test_memory.py (step 6)
+    timer_tools.py           Customer check and pause tools (step 13)
+    cards/approval.json      Teams Adaptive Card for delete requests (step 12)
+    engagement/              Review rules and state store (steps 2, 4, and 5)
+      memory.py              Memory interface and backends (step 6)
+      runs.py                Run ledger, limits, and idempotency keys (step 11)
+      approvals.py           Pending requests and delete executors (step 12)
+      inbox.py               Shared owner lease and approval event publication (step 13)
+    tests/                   Offline agent tests, including run and approval tests
     seed/                    Copy of samples/data that seeds the hosted agent's tables (step 5)
-  ENGAGEMENT_DATA_ROOT/state/engagement.sqlite3
-                             Local follow-up ledger, outside the repository (step 4)
   src/web/
     api/                     Fastify API, Azure clients, and API tests (step 7)
+      src/routes/actions.ts  Delete approval status and decisions (step 12)
+      src/routes/inbox.ts    Event ingestion and owner controls (step 13)
     client/                  React and TypeScript browser app (step 7)
+      src/display-card.tsx   Chat cards, including delete approval (step 12)
+    worker/                  Node Azure Functions scheduler and inbox worker (step 13)
     Dockerfile               Builds and serves the client and API together (step 7)
 ```
 
-Two kinds of data never appear here: real customer data and anything the agent produces from it. Those live in the private data folder described in [configuration](configuration.md).
+The local database and generated plans live outside this tree, under [`ENGAGEMENT_DATA_ROOT`](configuration.md#private-data-folder). The hosted app uses Azure Storage instead.
 
 ## Ways to use this repository
 
 - Follow along: start at [step 1](../build/01-set-up-workspace.md) and build each step yourself, comparing with the code in `src/` when stuck.
-- Adapt the sample: clone it, complete step 1 for your Azure setup, then copy `samples/data/` into your private data folder, edit it, or ask the agent to add your own customers.
+- Try or adapt the sample: follow the [local agent instructions](https://github.com/therealjohn/engagement-agent-example/tree/main/src/engagement-agent#readme) with synthetic data before deploying anything beyond the model.
 - Learn the patterns only: read the [conceptual guide](../persistent-agents-guide.md).
 
 ## Publishing the documentation site
@@ -60,4 +68,4 @@ python -m pip install -r requirements-docs.txt
 python -m mkdocs serve
 ```
 
-Then open `http://127.0.0.1:8000`.
+Open `http://127.0.0.1:8000/engagement-agent-example/`. MkDocs serves the site under the path configured in `site_url`.

@@ -36,10 +36,14 @@ services:
             EMPIRICAL_WORKSPACE_ID: ${EMPIRICAL_WORKSPACE_ID}
             ENGAGEMENT_BLOB_ENDPOINT: ${engagementBlobEndpoint}
             ENGAGEMENT_MEMORY: ${ENGAGEMENT_MEMORY}
+            ENGAGEMENT_QUEUE_ENDPOINT: ${engagementQueueEndpoint}
             ENGAGEMENT_SEED_DIR: ${ENGAGEMENT_SEED_DIR}
             ENGAGEMENT_STORAGE: ${ENGAGEMENT_STORAGE}
             ENGAGEMENT_TABLE_ENDPOINT: ${engagementTableEndpoint}
+            ENGAGEMENT_TIME_ZONE: ${ENGAGEMENT_TIME_ZONE}
+            APPROVAL_TTL_HOURS: ${APPROVAL_TTL_HOURS}
             PYTHONNOUSERSITE: "1"
+            RUN_MAX_SECONDS: ${RUN_MAX_SECONDS}
             WORK_SCAN_MAX_FOLLOW_UPS: ${WORK_SCAN_MAX_FOLLOW_UPS}
             WORKIQ_TOOLBOX_ENDPOINT: ${TOOLBOX_WORK_TOOLS_MCP_ENDPOINT}
         host: azure.ai.agent
@@ -76,21 +80,6 @@ services:
                 name: GlobalStandard
         endpoint: ${FOUNDRY_PROJECT_ENDPOINT}
         host: azure.ai.project
-    daily-review:
-        action:
-            agentName: persistent-agent-example
-            input: 'Run today''s daily review and save the plan. Then call list_follow_ups and note any follow-ups due today or overdue. Finally, call show_status_update once with send_to_teams=true: one customer row with its status, a 1-2 sentence summary, and the top action or follow-up. Include accounts on wait and follow-ups due.'
-            type: invoke_agent_responses_api
-        description: Weekday engagement review, sent to Teams
-        enabled: true
-        host: azure.ai.routine
-        triggers:
-            default:
-                cronExpression: 0 8 * * 1-5
-                timeZone: America/New_York
-                type: schedule
-        uses:
-            - agent-framework-agent-basic-responses
     empirical:
         authType: CustomKeys
         category: CustomKeys
@@ -114,6 +103,13 @@ services:
         host: containerapp
         language: ts
         project: src/web
+    worker:
+        host: function
+        language: ts
+        project: src/web/worker
+        remoteBuild: true
+        resourceGroup: ${workerResourceGroup}
+        resourceName: ${workerAppName}
     work-scan:
         # Disabled during development. Before enabling, verify in the deployed tenant that the
         # creator identity can read the user's calendar through Work IQ, and that repeated scans

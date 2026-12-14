@@ -18,6 +18,7 @@ dependencies = [
     { name = "azure-ai-agentserver-activity" },
     { name = "azure-data-tables" },
     { name = "azure-storage-blob" },
+    { name = "azure-storage-queue" },
     { name = "debugpy" },
     { name = "httpx" },
     { name = "tzdata" },
@@ -35,6 +36,7 @@ requires-dist = [
     { name = "azure-ai-agentserver-activity", specifier = ">=1.0.0" },
     { name = "azure-data-tables", specifier = ">=12.7.0" },
     { name = "azure-storage-blob", specifier = ">=12.30.1" },
+    { name = "azure-storage-queue", specifier = ">=12.14.0" },
     { name = "debugpy" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "tzdata", specifier = ">=2026.6" },
@@ -433,6 +435,21 @@ dependencies = [
 sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-storage-blob/12.30.1/azure_storage_blob-12.30.1.tar.gz", hash = "sha256:7a24f978c51d56a0375beebffcbe8453e59ae390d2695705848edc75083e4184", size = 624787, upload-time = "2026-08-28T19:49:58Z" }
 wheels = [
     { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-storage-blob/12.30.1/azure_storage_blob-12.30.1-py3-none-any.whl", hash = "sha256:7dc09c37f4f58508e20532b4b4c178f4763f41b01e0b9063835b994fd9d2a7b3", size = 438131, upload-time = "2026-08-27T19:50:35Z" },
+]
+
+[[package]]
+name = "azure-storage-queue"
+version = "12.18.2"
+source = { registry = "https://packagefeedproxy.microsoft.io/pypi/simple" }
+dependencies = [
+    { name = "azure-core" },
+    { name = "cryptography" },
+    { name = "isodate" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-storage-queue/12.18.2/azure_storage_queue-12.18.2.tar.gz", hash = "sha256:54449b5b3c20007dee6cb729f0623faa25c4674ff51f147f042656071bc71686", size = 237807, upload-time = "2026-12-04T12:40:10Z" }
+wheels = [
+    { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-storage-queue/12.18.2/azure_storage_queue-12.18.2-py3-none-any.whl", hash = "sha256:e130402e3535aff32ccca13ee8a73c4b735c642107c19c9da7c85aeac5a92fb5", size = 207357, upload-time = "2026-12-04T00:17:32Z" },
 ]
 
 [[package]]

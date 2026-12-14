@@ -3,6 +3,7 @@ import { AlertOctagon, CalendarClock } from 'lucide-react';
 import { api, type AttentionGroup, type AttentionItem } from '../api';
 import { Empty, ErrorBanner, formatDate, Loading, MetricCard } from '../components';
 import { useResource } from '../hooks';
+import { BackgroundWork } from './background-work';
 
 const GROUPS: { id: AttentionGroup; title: string }[] = [
   { id: 'blocker', title: 'Blockers' },
@@ -15,6 +16,7 @@ const GROUPS: { id: AttentionGroup; title: string }[] = [
 export function Overview() {
   const attention = useResource(() => api.attention());
   const customers = useResource(() => api.customers());
+  const runCosts = useResource(() => api.runCosts());
   const items = attention.data?.items ?? [];
   const counts = attention.data?.counts;
   const atRisk = customers.data?.filter((c) => c.status === 'active' && c.health === 'at-risk').length;
@@ -27,13 +29,51 @@ export function Overview() {
           <p className="muted">Open blockers and follow-ups on active customers.</p>
         </div>
       </header>
-      <ErrorBanner error={attention.error ?? customers.error} />
+      <ErrorBanner error={attention.error ?? customers.error ?? runCosts.error} />
       <div className="metrics">
         <MetricCard label="Open blockers" value={counts?.blocker ?? '-'} tone={counts?.blocker ? 'danger' : undefined} />
         <MetricCard label="Overdue" value={counts?.overdue ?? '-'} tone={counts?.overdue ? 'warn' : undefined} />
         <MetricCard label="Due in 7 days" value={counts?.['due-soon'] ?? '-'} />
         <MetricCard label="Customers at risk" value={atRisk ?? '-'} tone={atRisk ? 'danger' : undefined} />
       </div>
+      <BackgroundWork />
+      <section className="panel" aria-labelledby="run-costs">
+        <h2 className="panel-title" id="run-costs">Agent usage, past 7 days</h2>
+        {runCosts.loading && !runCosts.data && <Loading label="Loading agent usage" />}
+        {runCosts.data && (
+          <>
+            <ul className="record-list">
+              {runCosts.data.days.map((day) => (
+                <li className="record-row" key={day.date}>
+                  <span className="record-main">
+                    <span className="record-title">{formatDate(day.date)}</span>
+                    <span className="record-meta">{day.runs} runs, {day.cachedTokens.toLocaleString()} cached input tokens</span>
+                  </span>
+                  <span className="record-meta">
+                    {(day.inputTokens + day.outputTokens).toLocaleString()} total tokens
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <h3 className="panel-title">Highest token runs</h3>
+            {runCosts.data.expensive.length === 0 ? <Empty>No run usage recorded yet.</Empty> : (
+              <ul className="record-list">
+                {runCosts.data.expensive.map((run) => (
+                  <li className="record-row" key={run.id}>
+                    <span className="record-main">
+                      <span className="record-title">{run.trigger} run, {run.status}</span>
+                      <span className="record-meta">{formatDate(run.startedAt)} - {run.id}</span>
+                    </span>
+                    <span className="record-meta">
+                      {(run.inputTokens + run.outputTokens).toLocaleString()} tokens
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </section>
       {attention.loading && !attention.data && <Loading />}
       {attention.data && items.length === 0 && <Empty>Nothing needs attention. Open blockers and follow-ups show up here.</Empty>}
       {GROUPS.map((group) => {

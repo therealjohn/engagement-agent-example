@@ -64,6 +64,7 @@ const SCHEDULE_URL = 'https://teams.microsoft.com/l/meeting/new?';
 const DISMISS_VERB = 'dismissMeetingRequest';
 export const MEETING_REQUEST_ID = /^meeting-[0-9a-f]{24}$/;
 export const EMAIL_DRAFT_ID = /^draft-[0-9a-f]{12}$/;
+export const ACTION_ID = /^act-[0-9a-f]{24}$/;
 
 const textRun = z.object({ type: z.literal('TextRun'), text: z.string() });
 const richText = z.object({ type: z.literal('RichTextBlock'), inlines: z.array(textRun).min(1) });
@@ -93,12 +94,22 @@ const emailSchema = z.object({
     data: z.object({ draftId: z.string().regex(EMAIL_DRAFT_ID) }),
   })]),
 });
+const approvalButton = (verb: 'approveAction' | 'rejectAction') => z.object({
+  type: z.literal('Action.Execute'), verb: z.literal(verb),
+  data: z.object({ actionId: z.string().regex(ACTION_ID) }),
+});
+const approvalSchema = z.object({
+  type: z.literal('AdaptiveCard'), id: z.literal('delete-approval'),
+  body: z.tuple([textBlock, richText, textBlock]),
+  actions: z.tuple([approvalButton('approveAction'), approvalButton('rejectAction')]),
+}).refine(({ actions: [approve, reject] }) => approve.data.actionId === reject.data.actionId);
 
 export function displayCard(value: unknown): AdaptiveCardPayload | undefined {
   if (!isObject(value)) return undefined;
   // These cards are rendered as plain text in React, not interpreted as arbitrary card actions.
   if (value.id === 'email-draft') return emailSchema.safeParse(value).success ? value as AdaptiveCardPayload : undefined;
   if (value.id === 'status-update') return statusSchema.safeParse(value).success ? value as AdaptiveCardPayload : undefined;
+  if (value.id === 'delete-approval') return approvalSchema.safeParse(value).success ? value as AdaptiveCardPayload : undefined;
   return proposalCard(value);
 }
 

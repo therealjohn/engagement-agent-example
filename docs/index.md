@@ -1,6 +1,6 @@
 ---
 title: Engagement Agent
-description: Build a persistent customer engagement agent with Microsoft Foundry, one runnable step at a time.
+description: Build an agent that reviews customer accounts, remembers follow-ups across runs, and delivers updates with Microsoft Foundry and Azure.
 template: home.html
 hide_sidebar: true
 ---
@@ -12,14 +12,12 @@ hide_sidebar: true
 
 # An agent that keeps your customer conversations moving
 
-<p class="ea-lede">Engagement Agent reviews your priority accounts every weekday morning. It tells you which conversations need attention and why, proposes the next step, and remembers what everyone promised. You build it yourself on Microsoft Foundry, one runnable step at a time.</p>
+<p class="ea-lede">Build an agent that picks up where the last review left off. Engagement Agent checks which customer conversations need attention, proposes a next step, and keeps accepted follow-ups available for the next run. Start locally with sample data, then host the agent on Microsoft Foundry and add shared storage and scheduling on Azure.</p>
 
 <div class="ea-actions" markdown>
 [Build your own](build/01-set-up-workspace.md){ .ea-btn .ea-btn--primary }
 [How it works](#how-a-review-works){ .ea-btn .ea-btn--ghost }
 </div>
-
-<p class="ea-stack">Microsoft Foundry hosted agent &middot; Agent Framework for Python &middot; Azure Storage &middot; React web app &middot; Microsoft Teams &middot; Work IQ &middot; Entra ID, no keys</p>
 
 </div>
 
@@ -68,17 +66,17 @@ hide_sidebar: true
 <div class="ea-does__grid" markdown>
 
 <div class="ea-does__lead" markdown>
-The agent's job is a pipeline of customer conversations that keeps moving: each priority account has a justified next engagement or an explicit reason to wait, and every commitment has an owner and a date. It doesn't book meetings to raise a number.
+Each priority account gets a next action or a reason to wait. A later run checks what's changed, so a completed follow-up doesn't keep coming back as overdue.
 </div>
 
 <dl class="ea-does__list">
 <div>
 <dt>Reviews every weekday</dt>
-<dd>A Foundry routine runs the review at 08:00 and sends the summary to you in Teams. It reads priority accounts, telemetry signals, and open commitments.</dd>
+<dd>After you enable the daily timer, an Azure Functions worker starts the review on weekday mornings. The hosted agent checks priority accounts and delivers the summary to your personal Teams chat.</dd>
 </div>
 <div>
 <dt>Remembers what was promised</dt>
-<dd>Accepted follow-ups, owners, and due dates persist between runs. Foundry memory keeps your instructions, preferences, and outcomes across sessions.</dd>
+<dd>Azure Storage keeps the follow-ups and due dates available after a chat ends. An optional memory store keeps preferences and standing instructions separate from those records.</dd>
 </div>
 <div>
 <dt>Works where you do</dt>
@@ -86,7 +84,7 @@ The agent's job is a pipeline of customer conversations that keeps moving: each 
 </div>
 <div>
 <dt>Reads your work context</dt>
-<dd>Through Work IQ it can read meetings, transcripts, chats, and email, then suggest follow-ups and save email drafts. It never sends email on its own.</dd>
+<dd>When you connect Work IQ and grant consent, the agent can use meetings, transcripts, chats, and email to suggest follow-ups and save email drafts. It doesn't send email.</dd>
 </div>
 </dl>
 
@@ -109,11 +107,11 @@ See how the agent [delivers the daily review in Teams](build/08-add-teams.md#rou
 
 ## How a review works
 
-<p class="ea-section__lede">Code decides what to look at and checks the answer. The model explains and proposes. That split keeps reviews repeatable and every proposal tied to evidence.</p>
+<p class="ea-section__lede">Code applies the same review rules on every run. The model proposes a next step for accounts that need attention, and code checks its output before saving the plan.</p>
 
 <ol class="ea-run__steps">
 <li><span class="ea-run__who">Code</span><strong>Load</strong>Priority accounts, recent signals, and open commitments from engagement state.</li>
-<li><span class="ea-run__who">Code</span><strong>Find candidates</strong>Accounts with no next engagement, overdue commitments, or signals above a threshold.</li>
+<li><span class="ea-run__who">Code</span><strong>Find candidates</strong>Accounts with no next engagement, overdue commitments, or signals at or above a threshold.</li>
 <li><span class="ea-run__who ea-run__who--model">Model</span><strong>Judge and explain</strong>A next step or an explicit reason to wait, citing the evidence used.</li>
 <li><span class="ea-run__who">Code</span><strong>Validate</strong>Every priority account covered, every claim backed by known evidence, every commitment owned and dated.</li>
 </ol>
@@ -170,13 +168,13 @@ See how the agent [delivers the daily review in Teams](build/08-add-teams.md#rou
 
 <div class="ea-deeper__grid" markdown>
 
-[**Persistent agent concepts**<span>The patterns behind always-on, proactive agents, independent of any product.</span>](persistent-agents-guide.md)
+[**Persistent agent patterns**<span>Decide what to persist, when to run, and which actions need approval.</span>](persistent-agents-guide.md)
 
-[**Decision records**<span>Why each Microsoft technology was chosen and what was considered instead.</span>](decisions/README.md)
+[**Technology choices**<span>See what each component does and when another approach might fit.</span>](decisions/README.md)
 
 [**Reference**<span>Repository layout, configuration, and architecture for adapting the sample.</span>](reference/README.md)
 
-[**Documentation map**<span>Every page, the scenario, and the private data boundary.</span>](overview.md)
+[**Customer engagement workflow**<span>See what happens between reviews and what Foundry and Azure handle.</span>](project-definition.md)
 
 </div>
 

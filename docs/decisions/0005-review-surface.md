@@ -1,21 +1,6 @@
-# Review surface
+# Review in Teams
 
-**Status:** Verified on 2026-12-11. The sample uses a personal Teams app over the native Activity protocol and a Foundry routine for scheduled delivery. The web app is [step 7](../build/07-add-web-app.md); Teams is [step 8](../build/08-add-teams.md).
-
-**Evidence checked:** Microsoft Learn pages listed under [Sources](#sources), read on 2026-12-10.
-
-## Question
-
-Where do you read the daily engagement plan, and where do you approve or correct it?
-
-## What this use case requires
-
-| Requirement | Why it matters here |
-|---|---|
-| The plan reaches you without you asking | The weekday routine delivers the review summary to the personal Teams chat. |
-| You can ask and correct in the same place | Teams messages reach the agent, which can read and change the engagement ledger using its tools. |
-| Customer data stays in your tenant | Plans contain account names and telemetry. Teams messages stay in your Microsoft 365 tenant, unlike a public webhook or third-party chat tool. |
-| Testable before deployment | Steps 2 to 4 run on your machine, where Teams can't reach the agent. |
+Use a personal Teams bot when the review should reach you without a prompt and you want to reply in the same chat. A local Markdown plan is enough while developing; a one-way webhook can deliver an update but can't receive a correction or approval.
 
 ## Options evaluated
 
@@ -28,13 +13,13 @@ Where do you read the daily engagement plan, and where do you approve or correct
 
 ## Decision
 
-Use **Microsoft Teams** as the personal review surface. The hosted agent exposes both Responses and Activity protocols. The azd Foundry agent extension creates the Azure Bot and a generated personal app package; the owner sideloads the app. A declarative Foundry routine invokes the agent over Responses on a weekday schedule.
+The hosted agent exposes Responses for the web app and background worker and Activity for Teams. The `azd` Foundry extension creates the Azure Bot and its personal app package. Sideload it and send the bot a message so the agent has a conversation reference for proactive delivery.
 
 ### How the plan reaches you
 
 1. **Chat.** Teams messages arrive over Activity. The handler saves the conversation reference, sends the message and recent Teams text history to the agent, and replies in the same chat.
 2. **Proactive message on request.** The agent's `send_teams_message` tool sends a message to the saved personal conversation. If no conversation has been saved yet, the tool explains that the user needs to open the bot first.
-3. **Scheduled summary.** The `daily-review` routine runs on weekdays, asks the agent to create the daily plan and list due or overdue follow-ups, then directs the agent to send one concise summary using the same tool.
+3. **Scheduled summary.** [Add Teams](../build/08-add-teams.md) with a Foundry routine, then [switch to an inbox timer](../build/13-add-an-event-inbox-and-timers.md) when you add durable background work. The deployed sample uses the Functions worker's timer rather than requiring both schedules.
 4. **Correct the ledger.** The user can reply in Teams with a correction or ask the agent to add a note. These changes use the same engagement data as the web app.
 
 ### Before Teams exists: local preview
@@ -44,14 +29,9 @@ Steps 2 to 4 run locally. The agent writes the plan to `ENGAGEMENT_DATA_ROOT/out
 ## Consequences
 
 - Each deployment has one Teams conversation owner, matching the sample's single-owner storage model. Multi-user chat routing and data partitioning are not implemented.
-- The conversation reference and the latest 20 text messages (each capped at 2,000 characters) are stored in the `teams` table, not in a hosted session or the web app's chat threads.
+- The conversation reference and recent history are stored in the `teams` table, separate from the web app's chat threads. The hosted agent [summarizes older turns](../build/17-manage-context-and-cost.md) to keep them available without replaying all their text.
 - The personal app package is generated during agent deployment and is not committed to the repository. Tenant policy may restrict sideloading custom apps.
-- The routine sends its configured summary each weekday; change its prompt if you want different content or delivery behavior.
-- The schedule's IANA timezone is a literal in `azure.yaml` because the current routines extension does not expand azd variables in trigger fields.
-
-## Verification
-
-The sample has been deployed and the owner confirmed both interactive Teams messages and the proactive routine message work. Automated tests cover conversation-reference round trips in local and Azure Table backends, history retention and text limits, and the response when no Teams chat has been connected.
+- Use [the Teams walkthrough](../build/08-add-teams.md#step-6-verify-both-directions) to check both an incoming chat message and a proactive review card.
 
 ## Sources
 

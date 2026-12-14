@@ -1,0 +1,23 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "id": "delete-approval",
+  "body": [
+    { "type": "TextBlock", "text": "Confirm deletion", "weight": "Bolder", "wrap": true },
+    { "type": "RichTextBlock", "inlines": [{ "type": "TextRun", "text": "" }] },
+    { "type": "TextBlock", "text": "Nothing is deleted until you choose Delete.", "wrap": true }
+  ],
+  "actions": [
+    {
+      "type": "Action.Execute", "title": "Delete", "style": "destructive", "verb": "approveAction",
+      "data": { "actionId": "" },
+      "fallback": { "type": "Action.Submit", "title": "Delete", "data": { "action": "approveAction", "actionId": "" } }
+    },
+    {
+      "type": "Action.Execute", "title": "Keep", "verb": "rejectAction",
+      "data": { "actionId": "" },
+      "fallback": { "type": "Action.Submit", "title": "Keep", "data": { "action": "rejectAction", "actionId": "" } }
+    }
+  ]
+}

@@ -1,40 +1,29 @@
-# Building persistent, always-on, and proactive agents
+# Persistent agent patterns
 
-A design guide for software engineers. It is technology-agnostic: where a source describes a specific product, the product is named only to illustrate a pattern. Sources are listed at the end, with notes on how much weight each deserves.
+Use a persistent agent when work spans more than one conversation and the next action depends on what happened before. A customer check is more useful if the agent knows which commitments are still open, which it already raised, and when to look again. The [customer engagement sample](project-definition.md) shows how to build that continuity with Microsoft Foundry and Azure.
 
 ## 1. What you are building
 
 ### Tasks vs. goals
 
-Most agents today take a **task**: a bounded action such as "write this email" or "fix this bug." A persistent agent takes a **goal**: an outcome it is responsible for over time, such as "keep my open PRs moving" or "grow blog readership 50% this year." LangChain describes the change as two shifts: "from specifying an action to specifying an outcome" and "from a bounded assignment to an ongoing responsibility."
-
-That change has engineering consequences. The agent, not the user, chooses the next task. You can no longer predict which tools it will call. Nobody is watching when it runs. It needs a way to ask questions, a way to learn from corrections, and a way to decide that doing nothing is the right call.
+"Draft an email about the rollout" is a **task**. "Keep priority customer engagements moving" is a **goal**. Work toward the goal can span several runs: check the latest commitments, draft a follow-up when useful, and skip accounts that already have a next step. Define what the agent may decide on its own and what requires you.
 
 ### Working definitions
 
-| Term | Meaning in this guide |
+| Term | What it means in practice |
 |---|---|
-| Persistent | Has a stable identity and durable, mutable state, and later runs use that state. This is the defining property. |
-| Always-on | A user-experience description. The agent is not running continuously. It sleeps between runs and wakes on events or timers. |
-| Proactive | Starts work without a human prompt, from events, schedules, or its own follow-ups. |
-| Run | One wake-up: event arrives -> session starts -> agent loop -> state is written back -> agent sleeps. |
-| Harness | The agent loop and its context management, tools, hooks, and subagents. |
-| Runtime | The infrastructure around the harness: triggers, queues, durable execution, storage, sandboxes, identity. |
-
-The Always-On Agents survey (arXiv 2606.30306) gives a useful test. A system is an always-on agent if it has (1) persistent identity, (2) durable, mutable state that it owns, and (3) later actions that depend on that state. Once that state has consequences, the system also owes (4) accountability over time: you must be able to say what it knew, why it acted, and how to undo it.
-
-Anthropic's framing is the most useful mental model for implementation: "An always-on agent is not actually 'always on.'" Each run is an ordinary agent loop. Persistence comes from what you store between runs.
+| Persistent | The agent has a stable identity and saves state that later runs use. A follow-up marked complete stays complete in a new conversation. |
+| Always-on | The system can take new work between conversations without keeping the model running while it waits. |
+| Proactive | A schedule or an event starts useful work without someone typing a prompt. |
+| Run | One execution that handles a request or event and records an outcome. |
 
 ### First decide whether you need one
 
-Fixed automation is still the right choice for stable, well-defined work. Use an agent only where judgment is required, and prefer hybrids where deterministic code handles the predictable steps. Anthropic's and OpenAI's general agent guidance say the same thing: start with the simplest design that works and add autonomy only where it pays for itself.
-
-When you do build one, roll it out the way you would onboard a new hire:
+Use rules for work with a predictable answer, such as finding overdue commitments. Use the model when judgment matters, such as explaining which next step makes sense given incomplete evidence. Add autonomy gradually:
 
 1. Observe: the agent reads and reports, but takes no actions.
 2. Draft: the agent prepares actions for a human to approve.
-3. Automate reversible steps once approval and edit rates show the drafts are reliably accepted.
-4. Expand autonomy for a specific action only when users have stopped changing what the agent proposes for it.
+3. Automate low-risk, reversible steps once your checks show they work. Keep approval for consequential actions.
 
 ## 2. Reference architecture
 
@@ -63,19 +52,9 @@ When you do build one, roll it out the way you would onboard a new hire:
    (where users work)       (files/DB, versioned) audit log
 ```
 
-The components:
+Store pending work separately from the process that runs it. The inbox holds events and their status, while the timer store holds work that isn't due yet. Checkpoint long runs and save pending approvals outside the process so restarts don't lose progress. Add an outbox when delivery needs its own retries or timing rules.
 
-- **Event inbox.** A durable table of incoming work. The HTTP handler acknowledges quickly and writes the event. Events are deduplicated by source ID and carry a status. The inbox is the source of truth, so a run can be retried if a worker dies.
-- **Timers.** A separate durable table for agent-set follow-ups (deadlines) and recurring schedules. A scheduler polls it, enqueues an event into the inbox, and wakes the worker. This can be custom code or a durable-execution engine.
-- **Orchestrator and workers.** For availability, split a front-facing orchestrator that talks to users from background workers that do long jobs. Interactive work should take priority over scheduled work.
-- **Durable execution.** Checkpoint progress and pending approvals outside the process. A run waiting on a human should park and hold no compute.
-- **Memory and task store.** Plain files backed by a database or object store are usually enough. Models edit files well and humans can audit them.
-- **Sandbox.** Keep the agent loop (the "brain") separate from code execution (the "hands"). A sandbox crash then does not lose durable state, and untrusted code stays isolated.
-- **Policy gateway.** Deterministic enforcement at the model, tool, and network-egress boundaries.
-- **Outbox.** A send tool is usually enough. Build a formal outbox (table plus dispatcher) only when you need pacing, batching, or delivery retries.
-- **Observability.** Traces for every run, with delayed outcomes attached later, plus an audit log the agent cannot write to.
-
-Keep agent state outside every user surface. Work that starts in a chat channel should be able to continue in a web UI or email without losing context.
+In the [sample architecture](reference/architecture.md), Foundry hosts the agent, Azure Functions starts pending work, and Azure Storage keeps shared records. Application code still owns retry rules, approval checks, and what the model can do. Teams and the web app share the ledger without sharing a chat transcript.
 
 ## 3. Goals and task state
 
@@ -84,25 +63,19 @@ Keep agent state outside every user surface. Work that starts in a chat channel 
 - Express each goal as an outcome with a measurable target and the metric that tracks it, plus the boundaries the agent must stay within.
 - Re-load the goal and its constraints at the start of every run. Do not rely on it surviving in conversation history.
 - The agent must not silently widen its own purpose. Goal changes should be visible and, for anything consequential, approved.
-- Give users a way to correct the agent's interpretation of success. "It's never wise to blindly optimize a metric" (LangChain). Reward hacking is a real risk: an agent told to remove bugs could delete the code.
+- Give users a way to correct what counts as success. For customer engagement, measure whether priority accounts have a useful next action or a justified reason to wait. Counting meetings alone rewards unnecessary scheduling.
 
 ### Scope agents so feedback generalizes
 
-Choose the unit of an agent so that one correction improves many future runs. In LangChain's account of the startup Actively, one agent per customer account meant sales reps "make the same corrections in agent after agent." Rebuilding around a "motion" (one job applied across many accounts) meant "one correction carries over to every account."
+Choose a scope that lets corrections apply where they're relevant. A single owner's review agent can apply the owner's preferences across their accounts without turning those preferences into rules for everyone.
 
 ### Keep a task ledger outside the context window
 
-The agent turns a goal into tasks, works some of them, and updates the list. Store that list as structured data with explicit status, acceptance criteria, owner, and timestamps. Anthropic's long-running harness guidance adds several concrete practices:
-
-- An initializer run creates the environment, a progress file, and a structured task list with every item initially marked incomplete.
-- Each later run starts by getting its bearings: read the progress file and recent history, verify the environment, and run smoke tests.
-- Work one task at a time. End every run in a clean, resumable state with a short handoff note covering what was done, what is next, and any known issues.
-- Mark a task done only on external verification (tests, checks, observed outcomes), never on the agent's own say-so. Make acceptance criteria immutable to the agent. Structured formats such as JSON are less likely to be rewritten carelessly than prose.
-- Before acting on a remembered task or fact, re-check it against the live system. The world may have changed since the last run.
+Store tasks with an owner, deadline, and status outside the conversation. Load open tasks on each run and check current evidence before changing them. For the engagement sample, a saved proposal doesn't automatically become an accepted commitment, and a completed follow-up no longer triggers a review. [Build that ledger in SQLite first](build/04-remember-commitments.md).
 
 ### Prompt for variety and for restraint
 
-Goal-driven agents tend to propose the same few tasks repeatedly. Prompt explicitly for varied options, and evaluate for repetition. Equally, "ongoing responsibility does not mean the agent should always find something to do. Sometimes doing nothing is the right action." Make "no action" an explicit, valid outcome of every run.
+Make "no action" a valid outcome. Test both sides of the rule: an overdue commitment should surface, while an account with an upcoming call and no new issue can wait.
 
 ## 4. Triggers and the run lifecycle
 
@@ -116,11 +89,11 @@ Goal-driven agents tend to propose the same few tasks repeatedly. Prompt explici
 | Heartbeat | Every N minutes, read a checklist and decide whether anything needs attention | The agent should stay silent when nothing does. It may edit its own checklist. |
 | Polling | Systems without push | Persist a cursor or high-water mark. |
 
-A schedule can either start a new thread or resume an existing one. Resuming lets a daily check remember yesterday's results. A continuation event, such as a user replying to the agent, should resume the session it belongs to.
+Start scheduled work from durable state so it doesn't depend on a particular chat thread. Route a reply to the conversation or stored request it answers. The sample's [Functions worker](build/13-add-an-event-inbox-and-timers.md) starts background runs without replaying prior chat history.
 
 ### Handle events safely
 
-- **Deduplicate at the edge.** Use the source event ID (or a content hash) as the key. Starting a run with a deterministic ID, such as `email-<messageId>`, gives deduplication for free.
+- **Deduplicate at intake.** Insert a row under a stable source event ID and treat an insert conflict as a duplicate. A stable ID alone won't prevent duplicates without a uniqueness check.
 - **Allow one active worker per inbox or entity.** Two runs editing the same object cause conflicts. Batch pending events into the next run.
 - **Decide what happens to events that arrive mid-run.** The options are: queue for the next run (a sensible default), fold into the current run, interrupt and restart, reject, or roll back. Choose per event type.
 - **Gate before the model.** Use cheap rules or a small model to decide whether an event deserves the agent's attention at all.
@@ -130,23 +103,23 @@ A schedule can either start a new thread or resume an existing one. Resuming let
 
 ## 5. Durable execution and recovery
 
-- Persist state after every step under a thread or session ID, so a crashed run resumes instead of restarting.
+- Checkpoint completed work under a stable job ID. On retry, reload the checkpoint and continue at the saved cursor.
 - Keep orchestration logic deterministic. Run nondeterministic work (model calls, tool calls) as recorded, retryable steps.
-- Make every side-effecting tool idempotent. Derive an idempotency key from the run and step IDs, check before acting, and prefer upserts. Steps re-execute on resume, so a non-idempotent tool sends the same email twice.
+- Use a key that stays the same when the same intent is retried, such as a source event ID or the date of a daily review. Record the key before acting. If the external service accepts a send before your completion write, the record alone can't guarantee exactly-once delivery.
 - Retry only transient errors, with capped exponential backoff and jitter. Cap retries overall.
 - Return tool errors to the model as useful information, and distinguish "retry" (infrastructure failure) from "re-plan" (the approach was wrong).
 - Cap every run by turns, tool calls, wall-clock time, and spend.
 - Prefer reversible actions: drafts, staging, soft deletes, dry runs, plan-then-apply, a delay window before irreversible sends, and compensating actions for multi-step changes.
-- Be careful with rollback itself. The survey notes that a retried call can duplicate an irreversible effect, or restore authority that was already used up.
+- Don't replay an irreversible action automatically when the outcome is unknown. Check the target system first.
 - Decouple streaming from execution so clients can disconnect and rejoin a running job.
 
 ## 6. Memory
 
-Memory is what makes a persistent agent improve. It also introduces most of the long-term risk. "Storing memory is the easy part" (LangChain). The work is in deciding what to store, keeping it current, and being able to undo it.
+Use memory for context that helps the next run, such as a preference for short rationales. Keep authoritative records, such as a follow-up's due date, in the ledger. The sample's [Foundry memory adapter](build/06-add-memory.md) supports explicit save, recall, and delete operations without changing the engagement records.
 
 ### Store only what cannot be looked up
 
-"Memory should only hold what the agent can't look up again" (Anthropic). For everything else, store a pointer to the source system and fetch it when needed.
+Store a reference rather than a full copy when the next run can fetch the current record from its source.
 
 A practical set of tiers, loaded at different times:
 
@@ -161,22 +134,15 @@ Instructions about agent behavior and notes about the user are different. Only t
 
 ### Where memory comes from
 
-LangChain names four signals:
-
-- Seed: existing knowledge, such as a user's sent folder or existing docs.
-- Feedback: corrections, edits, and rejections, ideally with reasons. Diffing a user's edits against the agent's drafts teaches style.
-- Outcomes: delayed results, such as whether a drafted email got a reply.
-- Discovery: things the agent learned while working.
-
-Feedback should compound. "Rejecting a blog topic should inform future topic selection, not just the current draft."
+Start with explicit corrections and confirmed outcomes. If a user asks for shorter review notes, save that preference and check that a later review follows it. A preference inferred from one edit deserves a lower trust level than an instruction the user supplied directly.
 
 ### Write policy
 
 - Write on explicit triggers (a correction, a verified outcome), not after every turn.
-- Attach provenance to every entry: source, timestamp, trust level, the run that wrote it, and the authority under which it was written. The survey calls these fields a "governance envelope" and finds most systems store only the value.
+- Record each entry's source, timestamp, trust level, and the run that wrote it.
 - Give facts an expiry or a last-verified date.
 - Do not store secrets, and minimize personal data.
-- Keep memory inspectable and editable by the people it concerns. An audit cited in the survey found that 96% of 2,050 real ChatGPT memory entries were created by the system without the user authorizing them.
+- Let users inspect, correct, and delete what the agent remembers.
 
 ### Maintenance
 
@@ -186,13 +152,13 @@ The three hard problems are:
 - Expiry: noticing when something is stale, such as a launch date that has passed.
 - Duplication: merging new information into an existing entry instead of saving a copy that later contradicts it.
 
-Run consolidation as a scheduled background job (often called "dreaming"). It reads recent traces, updates and deduplicates memory, and removes stale or contradictory entries before the next run. Version memory so a bad consolidation can be reverted.
+If you add a consolidation job, use it to merge duplicates and remove stale entries. Version the changes so you can revert a bad update.
 
 Before compacting or replacing a long session, persist anything important to memory first. Every compaction loses detail.
 
 ### Memory can make things worse
 
-The survey reports that consolidated memory can improve results and then decline "below the no-memory baseline." Reflection can confirm its own mistakes, and learned procedures drift. It also observes that "recall is not compliance": agents can recall a correction and still violate it. The survey's proposed rule is "controlled compounding": adaptation is safe only if you can identify, de-authorize, and revert the specific memory update that caused a regression. In practice:
+An agent can recall a preference and still ignore it. Test what the agent does with recalled context, and give yourself a way to identify and revert an update that made behavior worse.
 
 - Version memory and keep the run ID that wrote each entry.
 - Treat memory changes like code changes. Run regression evals after significant consolidation.
@@ -213,19 +179,19 @@ Use separate scopes: user memory (isolated per person), agent memory (shared acr
 
 ## 7. Context engineering for each run
 
-Nobody types a prompt when a schedule fires. The context is assembled entirely from instructions, memory, the triggering event, and fresh data from connected systems. Context is a limited attention budget, so assemble it carefully:
+For a scheduled review, load the event, standing instructions, current records, and any relevant memories. Don't replay an entire chat to recover one decision.
 
 - Keep the always-loaded portion (system prompt, tool list, memory index) small and stable, and use prompt caching.
 - Retrieve just in time. Keep identifiers in context and fetch full content on demand.
-- Use progressive disclosure: show short descriptions of tools and skills, and load full definitions when needed.
+- Give each run only the tools it needs. A scheduled review doesn't need all the tools available in interactive chat.
 - Offload large tool inputs and outputs to files and keep references in context.
 - Clear stale tool results. Summarize near the context limit, keeping decisions, open questions, and next steps.
-- Use subagents for isolated research that returns a condensed result. Be cautious with parallel subagents that write shared state, because they fragment context.
+- Use a read-only helper when research returns more detail than the main agent needs. In the [sample](build/15-add-helper-agents.md), helpers return a short summary or structured proposals, and code validates proposals before writing.
 - Allow per-user reconfiguration of prompt, tools, and skills, especially in shared conversations.
 
 ## 8. Interacting with humans
 
-As agents take on more goals, "your attention becomes the scarce resource" (LangChain). A proactive agent "has to be proactive without being annoying."
+Send an update when it helps the user act. A scheduled run can finish successfully without sending a message.
 
 ### Choose the right interaction
 
@@ -236,7 +202,7 @@ As agents take on more goals, "your attention becomes the scarce resource" (Lang
 | Review | The agent proposes an action that needs approval | A drafted reply with approve / edit / reject |
 | Silence | Nothing needs attention | Most heartbeats |
 
-Every run should end in exactly one of three states: sent a message, stayed silent, or deferred an action for approval.
+Record the user-facing outcome separately from whether the run succeeded, failed, or hit a limit.
 
 ### Aim for high signal
 
@@ -251,23 +217,21 @@ Noise trains users to mute the agent. Specific practices:
 
 - Start quiet and earn more of the user's attention over time.
 - Set an interrupt budget per user per day. Batch non-urgent items into digests and rank by urgency and confidence.
-- Never ask the same question twice. A heartbeat that repeats the same ping every 30 minutes is, in LangChain's words, "a terrible UX." Store open questions and their state.
+- Store open questions and their state. Don't repeat a question just because a timer fired again.
 - Don't barge into human conversations. Decide deliberately when joining one is useful.
 - Track the share of check-ins users actually act on, and the share they ignore.
 
 ### Design for fast review
 
-"Review is how your feedback gets back into memory." Slow review starves the agent of feedback and turns the human into the bottleneck.
-
 - Make each request self-contained: the proposed action, why, the evidence, and a diff or preview.
 - Lead with a one- or two-sentence headline and put details behind it.
 - Offer one-click responses (approve, edit, reject, claim, dismiss), and capture a reason when practical.
-- Build bulk review for high-volume actions. LangChain found per-item approval in a chat tool did not scale for outbound email and built a dedicated review UI.
+- Consider bulk review for high-volume, low-risk actions; keep consequential decisions individually inspectable.
 - Deliver messages where users already work, and post follow-ups back into the thread that started the work.
 
 ### Approvals as deferred actions
 
-When the agent needs approval, end the run and save the session at the pending tool call. Show the request to the user. Their answer arrives as a new inbox event that resumes the session. No worker sits blocked while waiting.
+When the agent needs approval, save the exact operation and end or suspend the run. In the [sample's delete flow](build/12-require-approval-for-irreversible-actions.md), a Teams or web card sends a decision to application code. The handler checks that the request is still valid and applies the stored operation without resuming the model.
 
 Set a timeout and a defined timeout behavior: do nothing, or escalate to another approver. Never auto-approve on timeout.
 
@@ -275,11 +239,11 @@ Narrow what requires approval so approvals remain meaningful. If users approve e
 
 ### Build trust incrementally
 
-Memory builds trust, and trust earns autonomy. LangChain's example: let the agent book meetings without asking once users stop changing the times it proposes. Make these promotions explicit, per action type, and reversible.
+Expand autonomy one action at a time based on verified outcomes and the cost of a mistake. Keep the change explicit and reversible. A good record of drafting emails doesn't authorize the agent to send them.
 
 ## 9. Identity, permissions, and security
 
-"Permissions are where always-on agents carry the most risk" (Anthropic), because a run holds access while nobody is watching. "You cannot rely on prompt instructions or probabilistic guardrails alone" (LangChain). Enforce boundaries in code.
+An unattended run can access data or change records while no one is watching. Enforce permissions and approval checks in code rather than relying on prompt instructions.
 
 ### Know the five governance questions
 
@@ -291,7 +255,9 @@ For every deployment, you should be able to answer: which agents exist, who each
 - For user-initiated work, run with the intersection of the user's and the agent's permissions. For background work, run under the agent's own service identity with its own narrow grants.
 - Never place raw credentials in the agent's context or sandbox. Inject them through a proxy or broker outside the agent's environment.
 - Avoid one shared, long-lived API key. Use short-lived, narrowly scoped tokens.
-- Watch for "zombie agents" (survey): schedules that keep firing after the owner leaves or credentials lapse. Tie delegated authority to an owner and expire it.
+- Tie delegated grants and schedules to an owner. Revoke them when the owner leaves or the workflow is retired.
+
+The sample's [Functions worker](build/13-add-an-event-inbox-and-timers.md) uses its own managed identity for storage and Foundry access. That identity doesn't inherit the user's [delegated Work IQ consent](build/09-add-work-context.md#step-5-sign-in-to-work-iq); unattended Work IQ scans stay disabled.
 
 ### Shared conversations
 
@@ -339,13 +305,13 @@ Record an immutable entry for every action: the agent, who it acted for, the tri
 
 ### Traces are the primary record
 
-When nobody watches the agent, traces are how you know what it did. Capture the full trajectory: prompts, tool calls, state transitions, retries, latency, tokens, and cost, correlated by run, session, and trigger. Attach delayed outcomes to the original trace, even when they arrive days later.
+Correlate tool calls, state changes, errors, retries, and token usage with a run ID. Capture prompt or result content only when your access and retention rules permit it. The sample [records each run](build/11-record-every-run.md) in a ledger so you can look up the trigger and outcome even without a complete trace.
 
-Persistent agents often fail "while returning a clean response": they loop, ignore preferences, or quietly give up. Status-code and keyword monitoring miss these. Look at trajectories.
+Inspect the sequence of actions as well as the final reply. A successful response doesn't tell you whether the agent called the right tool or applied the user's preference.
 
 ### Evaluate outcomes, not only outputs
 
-An agent can succeed at every request and still fail the goal. LangChain's internal video agent completed every edit request without errors, but edits regenerated the whole video and changed scenes the user had already approved. Projects with follow-up edits were less likely to be published. Only the production outcome (was the content actually posted?) revealed the problem.
+An agent can produce readable reviews and still leave urgent work unassigned. Measure whether priority accounts have actionable next steps and whether the same completed follow-up keeps appearing, not just how many review messages arrived.
 
 - Turn each goal into a metric recorded on individual traces. If the signal lives elsewhere (CRM, analytics, ticketing), instrument it back onto the trace.
 - Compare successful and unsuccessful runs to find where behavior diverges.
@@ -353,7 +319,7 @@ An agent can succeed at every request and still fail the goal. LangChain's inter
 
 ### Build an eval program
 
-- **Offline:** datasets built from production failures, run as regression tests before every change to prompts, tools, models, or memory logic. Replay recorded event histories as fixtures.
+- **Offline:** turn observed failures into regression cases with synthetic or approved fixtures. Rerun the cases after changes to prompts, tools, models, or memory.
 - **Online:** continuous scoring of sampled production runs, sliced by user, surface, and trigger type, to catch drift.
 - **Trajectory checks:** assert on the path, not just the final answer. Did it use the right tool? Did it respect a known preference? Did it ask for approval where required?
 - **Judgment checks:** notification volume and quality against the action matrix in section 8.
@@ -377,9 +343,7 @@ A persistent agent improves through a repeatable loop that turns observed failur
 
 Use evals, not unit tests, for model behavior. Replies vary from run to run, and each real reply costs a model call, so an exact-output test is either brittle or expensive. Score pass rates across the dataset and look for consistent changes rather than one row flipping. Keep unit tests for deterministic code such as renderers, state transitions, and policy checks.
 
-Each pass adds a case to the dataset, so later changes to the prompt, model, tools, or memory are checked against every failure you've already fixed. The loop doesn't change the agent on its own. A developer reviews each new case and each change before it ships. Letting an agent rewrite its own instructions from production feedback without that review risks the memory poisoning and silent goal widening described in [Failure modes](#12-failure-modes).
-
-The [polish guide](build/polish-agent.md) applies this loop to real response failures with Foundry evaluations.
+Keep regression cases alongside the changes they test. The [Foundry evaluation walkthrough](build/10-improve-responses-with-evals.md) compares the same response cases before and after a fix, and checks Teams and web interactions separately.
 
 ### Investigating at scale
 
@@ -387,14 +351,14 @@ When you use an agent to analyze traces, guide it with named analysis methods (c
 
 ## 11. Cost control
 
-- Sleep between runs. The agent should spend nothing when nothing is happening.
+- Let the model idle between runs. Account for other ongoing costs, such as storage and a timer polling for work.
 - Gate events cheaply before invoking a large model. Use smaller models for triage and larger ones for hard steps.
 - Keep the always-loaded context small and cacheable. Compact or offload aggressively.
 - Batch and debounce bursts of events into a single run.
 - Set budgets per run, per day, and per tenant (tokens, tool calls, wall-clock time) with hard stops on breach.
 - Alert on cost per outcome and on abnormal call rates, not just total spend.
-- Budget for memory growth and for governance operations themselves. The survey cites a TCO study in which plain retrieval matched the best accuracy of more complex memory systems at 8.4x lower cost. Measure before adding memory complexity.
-- Give makers per-run cost visibility during development, and give admins limits and alerts in production. Copilot Studio's per-run reports and tenant-level limits are one example.
+- Measure before adding memory or extra model calls. Compare token use with the quality of the outcome, not token use alone.
+- Give developers per-run usage during development and operators limits and alerts in production. The [sample's usage panel](build/17-manage-context-and-cost.md) reports tokens, not a currency estimate.
 
 ## 12. Failure modes
 
@@ -422,6 +386,8 @@ When you use an agent to analyze traces, guide it with named analysis methods (c
 | Human becomes the bottleneck | Fast and bulk review; narrow approvals; earned autonomy |
 
 ## 13. Launch checklist
+
+Use these checks for your own deployment. The engagement sample illustrates the patterns; it doesn't implement every control on this list.
 
 Goal and scope
 
@@ -471,41 +437,8 @@ Evaluation and operations
 
 ## Sources
 
-Provided articles:
-
-- LangChain, "From tasks to goals" (Harrison Chase, Nov 2026). Defines the task-to-goal shift and the resulting needs: task generation, tool controls, an inbox for questions, feedback, triggers, and memory. https://www.langchain.com/blog/from-tasks-to-goals
-- LangChain, "Building Persistent Agents" (Dec 2026 white paper). The most complete architecture source: designed, observed, and governed behavior; harness and runtime patterns; memory signals and scopes; governance. https://www.langchain.com/blog/building-persistent-agents
-- LangChain, "Toward goal-oriented agent improvement with LangSmith Engine" (Dec 2026). Outcome metrics on traces and the Content Studio case study. Partly product marketing. https://www.langchain.com/blog/goal-oriented-agent-improvement-langsmith-engine
-- LangChain, "What We've Learned Building Proactive Agents" (Nov 2026). Triggers, memory maintenance, the action matrix, and review UX. https://www.langchain.com/blog/what-weve-learned-building-proactive-agents
-- Anthropic, "Building always-on agents" (Nov 2026). The run model and the five primitives (inbox, timers, memory, permissions, outbox). Vendor guidance; cost figures are Anthropic's own and not independently checked. https://claude.com/resources/articles/building-always-on-agents
-- Ding et al., "Always-On Agents: A Survey of Persistent Memory, State, and Governance in LLM Agents" (arXiv 2606.30306, June 2026). Definitions, the governance envelope, state lifecycle, and evaluation gaps. A preprint without peer review; the authors call their counts "scoping estimates" and their pilot "not a leaderboard." https://arxiv.org/abs/2606.30306
-- Unlimited AI, "Always-On AI Agents and OpenAI Dots Explained" (Oct 2026). Useful control checklist and staged rollout. A secondary source with no named author; its claims about OpenAI products are unverified and were not used here. https://unlimitedai.org/2026/10/03/always-on-ai-agents-openai-dots/
-- Microsoft, "Agents that are persistent," Copilot Studio October 2026 release roundup. Illustrates agent identity, process memory, triggers, escalation, and cost governance as product features. Marketing content with little technical depth. https://www.microsoft.com/en-us/copilot/blog/copilot-studio/new-and-improved-agents-that-are-persistent-agents-for-customer-conversations-and-improved-maker-experience-in-microsoft-copilot-studio/
-
-Additional sources:
-
-- Anthropic, "Building effective agents." https://www.anthropic.com/engineering/building-effective-agents
-- Anthropic, "Effective harnesses for long-running agents." https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
-- Anthropic, "Effective context engineering for AI agents." https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
-- Anthropic, "How we built our multi-agent research system." https://www.anthropic.com/engineering/multi-agent-research-system
-- Anthropic, "Demystifying evals for AI agents." https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
-- OpenAI, "A practical guide to building agents." https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf
-- LangChain, "Introducing ambient agents" (notify / question / review). https://www.langchain.com/blog/introducing-ambient-agents
-- Microsoft, "AI agent orchestration patterns." https://learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns
-- Temporal documentation on durable workflows. https://docs.temporal.io/workflows
-- AWS Builders' Library, "Timeouts, retries, and backoff with jitter." https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
-- Park et al., "Generative Agents" (memory stream and reflection). https://arxiv.org/abs/2304.03442
-- Packer et al., "MemGPT." https://arxiv.org/abs/2310.08560
-- Lin et al., "Sleep-time Compute." https://arxiv.org/abs/2504.13171
-- Sumers et al., "Cognitive Architectures for Language Agents" (CoALA memory taxonomy). https://arxiv.org/abs/2309.02427
-- Dong et al., "Memory Injection Attacks on LLM Agents via Query-Only Interaction" (MINJA). https://arxiv.org/abs/2503.03704
-- Chen et al., "AgentPoison." https://arxiv.org/abs/2407.12784
-- Simon Willison, "The lethal trifecta for AI agents." https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
-- Meta, "Agents Rule of Two: A practical approach to AI agent security." https://ai.meta.com/blog/practical-ai-agent-security/
-- Beurer-Kellner et al., "Design Patterns for Securing LLM Agents against Prompt Injections." https://arxiv.org/abs/2506.08837
-- Debenedetti et al., "Defeating Prompt Injections by Design" (CaMeL). https://arxiv.org/abs/2503.18813
-- OWASP, "Agentic AI: Threats and Mitigations." https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/
-- OWASP, "Top 10 for Agentic Applications for 2026." https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/
-- OpenTelemetry GenAI semantic conventions. https://opentelemetry.io/docs/specs/semconv/gen-ai/
-
-Some practices in this guide are engineering synthesis rather than a claim from a single source: self-trigger loop prevention, interrupt budgets (no published thresholds exist), and memory expiry policies (published guidance is thin). Treat them as starting points to validate with your own evals.
+- Goals and triggers: LangChain's [From tasks to goals](https://www.langchain.com/blog/from-tasks-to-goals), Anthropic's [Building always-on agents](https://claude.com/resources/articles/building-always-on-agents), and Microsoft's [AI agent orchestration patterns](https://learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns).
+- Context and memory: Anthropic's [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) and Ding et al.'s [survey on persistent memory, state, and governance](https://arxiv.org/abs/2606.30306) (preprint).
+- User interaction and evaluation: LangChain's [What we've learned building proactive agents](https://www.langchain.com/blog/what-weve-learned-building-proactive-agents) and Anthropic's [Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents).
+- Security: Simon Willison's [lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/), Meta's [Agents Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/), Beurer-Kellner et al.'s [prompt injection design patterns](https://arxiv.org/abs/2506.08837), and Dong et al.'s [memory injection research](https://arxiv.org/abs/2503.03704).
+- Operations: the AWS Builders' Library on [timeouts, retries, and backoff](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) and the [OpenTelemetry GenAI conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/).

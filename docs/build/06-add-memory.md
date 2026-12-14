@@ -1,10 +1,6 @@
 # 6. Add Foundry memory
 
-**Status:** Implemented. The Foundry backend has been exercised against the live service from a local process; the hosted Foundry-memory path still needs an end-to-end check. The optional Empirical backend was tested locally and on the hosted agent.
-
-At the end of this step, the agent uses [Foundry memory](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory) (preview) to retain standing instructions, preferences, lessons, and outcomes between sessions. A new review can use that context without depending on an earlier conversation's filesystem or history.
-
-Foundry memory is the main build-along path. To use another service afterward, follow [Use another memory service](other-memory-services.md), which uses Empirical as the example. Neither guide changes the engagement ledger from step 5.
+The ledger remembers what the team owes customers, but a new conversation doesn't know how you want the agent to work. Connect a [Foundry memory](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory) store (preview) for standing instructions, preferences, and lessons. You'll save a preference, recall it in a new conversation, and remove it without changing the engagement ledger.
 
 ## Memory and the ledger
 
@@ -47,7 +43,7 @@ The agent can search further with `recall_memories`. It saves selected facts thr
 
 The adapter creates a store on first use if it does not exist. Its default name is `engagement-memory`, with scope `owner`. User-profile memory is enabled and chat-summary memory is disabled for a new store. Instructions and lessons map to Foundry's procedural memory kind; other sample kinds map to user-profile memory. The sample preserves its finer-grained kind and author tags in the stored text.
 
-This uses Foundry's item-level APIs, not a memory tool attached to a Foundry prompt agent. It also does not use Agent Framework's automatic `FoundryMemoryProvider`; the custom provider keeps explicit writes and the same recall behavior when you switch services. See [decision 0006](../decisions/0006-agent-memory.md).
+Use Foundry's item-level APIs so memory writes are explicit and recall works the same way when you switch providers.
 
 ## Limits and safety
 
@@ -58,7 +54,7 @@ This uses Foundry's item-level APIs, not a memory tool attached to a Foundry pro
 - Recall failures are logged and the run can continue without memory. A successful answer is not proof that memory worked.
 - Retention and consolidation are service features, but this adapter does not configure a custom TTL or run a separate consolidation workflow. Review stored entries and the service defaults.
 
-Use synthetic data first. Foundry memory stores entries in your project, but the model calls and data handling still need to meet your organization's policy. See [Private data boundary](../private-data.md).
+Use synthetic data first. Before running a pilot, review [where the sample sends and stores customer data](../private-data.md).
 
 ## Before you start
 
@@ -273,6 +269,6 @@ Foundry memory uses the chat and embedding deployments configured for its store.
 
 Disabling memory does not delete the store. Delete individual test entries through the agent, or use the [Memory Store API's management operations](https://learn.microsoft.com/azure/foundry/agents/how-to/memory-usage#manage-memory-items) to inspect and remove data deliberately. A store can be shared across scopes; do not delete it unless all of its contents are disposable.
 
-## What's next
+## Next step
 
 Continue to step 7, [Add the web app](07-add-web-app.md). To explore a different provider without changing the agent's memory tools or recall policy, use [another memory service](other-memory-services.md).

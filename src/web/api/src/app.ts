@@ -13,12 +13,17 @@ import { chatRoutes } from './routes/chat.js';
 import { meetingRoutes } from './routes/meetings.js';
 import { reviewRoutes } from './routes/reviews.js';
 import { draftRoutes } from './routes/drafts.js';
+import { actionRoutes } from './routes/actions.js';
+import { inboxRoutes } from './routes/inbox.js';
+import { runCostRoutes } from './routes/run-costs.js';
+import { unconfiguredWake, type Wake } from './wake.js';
 
 export interface Deps {
   tables: Tables;
   blobs: BlobStore;
   agent: AgentClient;
   now?: () => Date;
+  wake?: Wake;
 }
 
 export interface Context extends Required<Deps> {}
@@ -33,7 +38,7 @@ export const MAX_UPLOAD = 25 * 1024 * 1024;
 
 export async function buildApp(deps: Deps, options: { clientDist?: string; logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: options.logger ?? false, bodyLimit: 1024 * 1024 });
-  const context: Context = { now: () => new Date(), ...deps };
+  const context: Context = { ...deps, now: deps.now ?? (() => new Date()), wake: deps.wake ?? unconfiguredWake };
 
   app.decorateRequest('user', null as unknown as User);
   app.addHook('onRequest', async (request) => {
@@ -65,6 +70,9 @@ export async function buildApp(deps: Deps, options: { clientDist?: string; logge
     meetingRoutes(api, context);
     reviewRoutes(api, context);
     draftRoutes(api, context);
+    actionRoutes(api, context);
+    inboxRoutes(api, context);
+    runCostRoutes(api, context);
   });
 
   const dist = options.clientDist;

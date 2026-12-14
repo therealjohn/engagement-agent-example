@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { readEmailDraft, updateEmailDraft } from './api';
+import { decideApproval, readApproval, readEmailDraft, updateEmailDraft, type ApprovalState } from './api';
 import { MeetingProposalCard } from './meeting-card';
 
 interface TextRun { text: string }
@@ -17,6 +17,52 @@ interface StatusRow {
   ] }];
 }
 interface StatusCard extends Record<string, unknown> { body: [TextBlock, TextBlock, ...StatusRow[]] }
+interface ApprovalCard extends Record<string, unknown> {
+  actions: [{ data: { actionId: string } }, { data: { actionId: string } }];
+}
+
+function DeleteApprovalCard({ actionId }: { actionId: string }) {
+  const [approval, setApproval] = useState<ApprovalState>();
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    readApproval(actionId).then(
+      state => { if (active) setApproval(state); },
+      (error: unknown) => {
+        if (active) setError(error instanceof Error ? error.message : 'Could not load the delete request.');
+      },
+    ).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [actionId]);
+
+  const decide = async (decision: 'approve' | 'reject') => {
+    setBusy(true);
+    setError('');
+    try {
+      setApproval(await decideApproval(actionId, decision));
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not save your decision. Reload the chat to check its status.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="draft-card" aria-label="Confirm deletion" aria-busy={busy}>
+      <h3>Confirm deletion</h3>
+      {approval && <p>{approval.summary}</p>}
+      {approval?.status === 'pending' && <>
+        <p className="muted">Nothing is deleted until you choose Delete.</p>
+        <div className="draft-actions">
+          <button type="button" className="button button-danger-quiet" disabled={busy} onClick={() => void decide('approve')}>Delete</button>
+          <button type="button" className="btn" disabled={busy} onClick={() => void decide('reject')}>Keep</button>
+        </div>
+      </>}
+      {busy && !approval && <p role="status">Loading delete request...</p>}
+      {(error || approval?.result) && <p role="status">{error || approval?.result}</p>}
+    </section>
+  );
+}
 
 function EmailDraftCard({ card }: { card: EmailCard }) {
   const [body, setBody] = useState(card.body[2].inlines.map(run => run.text).join(''));
@@ -126,5 +172,9 @@ function CustomerStatusCard({ card }: { card: StatusCard }) {
 export function DisplayCard({ card }: { card: Record<string, unknown> }) {
   if (card.id === 'email-draft') return <EmailDraftCard card={card as EmailCard} />;
   if (card.id === 'status-update') return <CustomerStatusCard card={card as StatusCard} />;
+  if (card.id === 'delete-approval') {
+    const { actionId } = (card as ApprovalCard).actions[0].data;
+    return <DeleteApprovalCard key={actionId} actionId={actionId} />;
+  }
   return <MeetingProposalCard card={card} />;
 }

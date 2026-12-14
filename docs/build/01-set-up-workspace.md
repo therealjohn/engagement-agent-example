@@ -1,16 +1,6 @@
 # 1. Set up your workspace
 
-**Status:** Written; not yet tested end to end. Please report steps that differ from what you see.
-
-## Goal
-
-At the end of this step you have:
-
-- The repository cloned and the command-line tools signed in.
-- A private data folder outside the repository for real customer data, agent state, and generated output.
-- A Microsoft Foundry project with a model deployment you can call with your own Entra ID sign-in.
-
-No application code runs yet. These steps are the same for the agent runtime chosen in [0001](../decisions/0001-agent-runtime.md).
+Before the agent can run a review, it needs a model you can call and a place to keep data out of source control. Clone the repository, sign in with Microsoft Entra ID, and deploy a chat model in Microsoft Foundry. You'll finish with a working model deployment and a private folder for inputs, state, and review plans.
 
 ## Prerequisites
 
@@ -21,16 +11,23 @@ No application code runs yet. These steps are the same for the agent runtime cho
 
 You'll set up Python in step 2.
 
-## Step 1: Clone the repository
+## Step 1: Open a build workspace
+
+From your projects directory, clone the completed sample for reference. Create a sibling workspace for the tutorial and copy only the synthetic fixtures you'll need for the first review:
 
 ```powershell
 git clone https://github.com/therealjohn/engagement-agent-example.git
-cd engagement-agent-example
+New-Item -ItemType Directory -Path engagement-agent-build\samples\data
+Copy-Item -LiteralPath 'engagement-agent-example\samples\data\accounts.json', 'engagement-agent-example\samples\data\signals.json', 'engagement-agent-example\samples\data\commitments.json' -Destination engagement-agent-build\samples\data
+Set-Location engagement-agent-build
+git init
 ```
+
+Use `engagement-agent-build` as the repository root in later chapters. Keep `engagement-agent-example` unchanged so you can refer to its code as you add features.
 
 ## Step 2: Create your private data folder
 
-Create a folder **outside** the clone for real customer exports, the SQLite state file, generated drafts, and logs.
+Create a folder **outside** both repositories for private inputs, state, and generated output.
 
 ```powershell
 $dataRoot = Join-Path $HOME "persistent-agents-data"
@@ -54,7 +51,7 @@ Open a new terminal afterward so the variable is loaded. In Bash, add `export EN
 
 Shell commands use this variable to find the folder. After scaffolding in [step 2](02-run-daily-review.md#step-1-scaffold-the-agent-project), you'll also save the path in the selected `azd` environment so the local agent can find it.
 
-See [configuration](../reference/configuration.md) for the full layout and the [private data boundary](../private-data.md) for what this separation does and doesn't protect.
+See [configuration](../reference/configuration.md) for the folder layout and [where pilot data goes](../private-data.md) before using customer records.
 
 ## Step 3: Sign in
 
@@ -94,15 +91,17 @@ There are no manual role assignments in this step. Your account needs access to 
 
 ## Check your work
 
-1. The private folder is outside the clone. From the repository root this should print `False`:
+1. From the build repository root, check that the data folder isn't inside either source directory. Expect `False` twice:
 
     ```powershell
-    $repo = (Resolve-Path (git rev-parse --show-toplevel)).Path
     $data = (Resolve-Path $env:ENGAGEMENT_DATA_ROOT).Path
-    $data.StartsWith($repo, [StringComparison]::OrdinalIgnoreCase)
+    foreach ($source in '.', '..\engagement-agent-example') {
+        $repo = (Resolve-Path $source).Path.TrimEnd('\', '/')
+        ($data -eq $repo) -or $data.StartsWith("$repo\", [StringComparison]::OrdinalIgnoreCase)
+    }
     ```
 
-2. The model responds. In the Foundry portal, open the model deployment's playground and send a short message. A response confirms the deployment works and your account can use it. Step 2 repeats this check from code with your Entra ID sign-in.
+2. In the Foundry portal, open the model deployment's playground and send `Reply with Ready.` Expect a model reply containing `Ready`, without an authorization or deployment error.
 
 ## Troubleshooting
 
@@ -119,6 +118,6 @@ A Foundry project has no standing charge of its own; model usage is billed per u
 
 To remove everything created in this step, delete the resource group that contains the Foundry resource, and delete your private data folder. Deleting the folder doesn't delete anything stored in Azure.
 
-## Next
+## Next step
 
-Continue to step 2, [Run a daily review on sample data](02-run-daily-review.md), which follows the [Agent runtime](../decisions/0001-agent-runtime.md) and [Review surface](../decisions/0005-review-surface.md) decisions.
+Use your deployment to [run a daily review on sample data](02-run-daily-review.md).

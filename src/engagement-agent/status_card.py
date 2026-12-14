@@ -2,6 +2,7 @@
 
 import copy
 import json
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -9,6 +10,10 @@ from agent_framework import tool
 from pydantic import BaseModel, Field
 
 TEMPLATE_PATH = Path(__file__).resolve().parent / "cards" / "status-update.json"
+ALREADY_SENT_TODAY = (
+    "Today's status card was already sent to Teams, so it wasn't sent again. "
+    "To send something new today, use send_teams_message."
+)
 STATUS = {
     "attention": ("Warning", "emphasis", "Needs attention"),
     "at-risk": ("Attention", "attention", "At risk"),
@@ -64,4 +69,12 @@ async def show_status_update(
         card = render(title, summary, checked)
     except ValueError as error:
         return f"Status card not shown: {error}"
-    return await teams.present_card(card, summary, send_to_teams=send_to_teams)
+    # One status card is sent to Teams outside a Teams turn per day, so a retried routine
+    # doesn't send a second one. The key can't include the title: a retry writes a new one.
+    return await teams.present_card(
+        card,
+        summary,
+        send_to_teams=send_to_teams,
+        once_key=f"status-card:{date.today().isoformat()}",
+        already_sent=ALREADY_SENT_TODAY,
+    )

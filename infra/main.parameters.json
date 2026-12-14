@@ -5,6 +5,15 @@
     "applicationInsightsResourceId": {
       "value": ""
     },
+    "dailyReviewEnabled": {
+      "value": "${DAILY_REVIEW_ENABLED=false}"
+    },
+    "dailyReviewCron": {
+      "value": "${DAILY_REVIEW_CRON=0 8 * * 1-5}"
+    },
+    "dailyReviewTimeZone": {
+      "value": "${DAILY_REVIEW_TIME_ZONE=America/New_York}"
+    },
     "deployments": {
       "value": []
     },
@@ -25,6 +34,9 @@
     },
     "resourceTokenSalt": {
       "value": "${AZD_RESOURCE_TOKEN_SALT}"
+    },
+    "runMaxSeconds": {
+      "value": "${RUN_MAX_SECONDS=300}"
     },
     "tags": {
       "value": {

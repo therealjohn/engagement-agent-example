@@ -7,10 +7,14 @@ from microsoft_agents.activity import Activity, ChannelAccount, ConversationAcco
 from microsoft_agents.hosting.core import AgentApplication, ChannelAdapter, Connections, MemoryStorage, TurnContext
 from microsoft_agents.hosting.core.app.proactive import Conversation
 
+import approval_card
+import crm_tools
 import email_card
 import meeting_card
+import helpers
 import teams
 import work_context as wc
+from engagement import approvals, runs, store
 from test_crm_tools import backend  # noqa: F401
 from test_work_context import _pending, _request, _scan_and_check, calendar, connected, frozen  # noqa: F401
 
@@ -37,14 +41,43 @@ def test_conversation_reference_survives_a_round_trip(backend):  # noqa: F811
     assert loaded.conversation_reference.service_url == "https://smba.trafficmanager.net/amer/"
 
 
-def test_history_keeps_the_latest_messages_and_truncates_long_text(backend):  # noqa: F811
+def test_history_compaction_keeps_recent_turns_and_truncates_long_text(backend, monkeypatch):  # noqa: F811
     teams.append_history(*[("user", f"message {i}") for i in range(25)])
     teams.append_history(("assistant", "x" * 5000))
 
+    async def summarize(previous, turns):
+        assert previous == ""
+        assert len(turns) == teams.SUMMARY_BATCH
+        return "Summary of early turns."
+
+    monkeypatch.setattr(helpers, "summarize_conversation", summarize)
+    asyncio.run(teams.compact_history())
     history = teams.load_history()
-    assert len(history) == teams.HISTORY_LIMIT
-    assert history[0]["text"] == "message 6"
+    assert len(history) == 18
+    assert history[0]["text"] == "message 8"
     assert len(history[-1]["text"]) == teams.TEXT_LIMIT
+    assert teams.load_summary() == "Summary of early turns."
+
+
+def test_outbox_deduplicates_and_delivers_deferred_messages_once(backend, monkeypatch):  # noqa: F811
+    sent = []
+
+    async def send(activity):
+        sent.append(activity.text)
+
+    monkeypatch.setattr(teams, "_send_activity", send)
+    future = (teams.datetime.now(teams.timezone.utc) + teams.timedelta(hours=1)).isoformat(timespec="seconds")
+    monkeypatch.setattr(teams, "_deliver_after", lambda: future)
+    with runs.active("run-outbox-test"):
+        asyncio.run(teams.send("A scheduled update"))
+        asyncio.run(teams.send("A scheduled update"))
+    assert sent == []
+    assert len(teams._outbox_rows()) == 1
+    row_id = teams._outbox_rows()[0]["id"]
+    teams._outbox_change(row_id, lambda _row: {"deliver_after": "2000-01-01T00:00:00+00:00"})
+    assert asyncio.run(teams.dispatch_outbox()) == 1
+    assert asyncio.run(teams.dispatch_outbox()) == 0
+    assert sent == ["A scheduled update"]
 
 
 def test_send_tool_explains_when_no_teams_chat_exists(backend, monkeypatch):  # noqa: F811
@@ -139,11 +172,12 @@ def card_app(monkeypatch):
         asyncio.run(app.on_turn(TurnContext(adapter, activity)))
         return adapter.sent
 
-    def execute(verb, data, request_id=None):
+    def execute(verb, data, request_id=None, *, sender_id="29:user"):
         """Action.Execute arrives as an adaptiveCard/action invoke. Return (reply text, status at reply)."""
         value = {"action": {"type": "Action.Execute", "verb": verb, "data": data}, "trigger": "manual"}
+        sender = {**channel, "from_property": ChannelAccount(id=sender_id)}
         ((response, status),) = turn(
-            Activity(type="invoke", name="adaptiveCard/action", id="invoke-1", value=value, **channel), request_id
+            Activity(type="invoke", name="adaptiveCard/action", id="invoke-1", value=value, **sender), request_id
         )
         assert response.type == "invokeResponse" and response.value.status == 200
         if isinstance(response.value.body.get("value"), dict):
@@ -157,7 +191,44 @@ def card_app(monkeypatch):
             for activity, status in turn(Activity(type="message", id="msg-1", reply_to_id="card-1", value=data, **channel), request_id)
         ]
 
-    return type("CardApp", (), {"execute": staticmethod(execute), "submit": staticmethod(submit)})
+    def message(text):
+        return [
+            activity.attachments[0].content
+            for activity, _ in turn(Activity(type="message", id="user-message", text=text, **channel), None)
+            if activity.attachments
+        ]
+
+    return type("CardApp", (), {"execute": staticmethod(execute), "submit": staticmethod(submit), "message": staticmethod(message)})
+
+
+@pytest.mark.parametrize(("path", "verb", "status"), [
+    ("execute", approval_card.APPROVE_VERB, "approved"),
+    ("submit", approval_card.REJECT_VERB, "rejected"),
+])
+def test_teams_delete_decisions_are_bound_to_the_personal_chat(backend, card_app, monkeypatch, path, verb, status):  # noqa: F811
+    async def request_delete(_agent, _text, _activity_id):
+        return json.loads(await crm_tools.delete_contact.func("ct-fabrikam-ana"))["message"]
+
+    monkeypatch.setattr(teams, "answer", request_delete)
+    monkeypatch.setattr(teams.Conversation, "from_turn_context", lambda _: _conversation())
+    (card,) = card_app.message("Delete the Fabrikam contact Ana Silva.")
+    button = next(action for action in card["actions"] if action["verb"] == verb)
+    action_id = button["data"]["actionId"]
+    assert approvals.get(action_id).status == "pending"
+    assert store.get_record("contacts", "ct-fabrikam-ana")
+
+    denied, _ = card_app.execute(approval_card.APPROVE_VERB, button["data"], sender_id="29:other")
+    assert denied["body"][0]["text"] == approvals.MISSING
+    assert approvals.get(action_id).status == "pending"
+    if path == "execute":
+        replacement, _ = card_app.execute(verb, button["data"])
+    else:
+        ((replacement, _),) = card_app.submit(button["fallback"]["data"])
+    action = approvals.get(action_id)
+    assert action.status == status and action.decided_by.startswith("teams:")
+    assert replacement["body"][0]["text"] == action.result and "actions" not in replacement
+    assert bool(store.get_record("contacts", "ct-fabrikam-ana")) == (status == "rejected")
+    assert card_app.execute(verb, button["data"])[0] is None
 
 
 def _proposed(calendar):  # noqa: F811

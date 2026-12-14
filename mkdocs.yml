@@ -1,5 +1,5 @@
 site_name: Engagement Agent
-site_description: Build a persistent customer engagement agent with Microsoft Foundry, one runnable step at a time.
+site_description: Build an agent that reviews customer accounts and remembers follow-ups across runs with Microsoft Foundry and Azure.
 site_url: https://therealjohn.github.io/engagement-agent-example/
 repo_url: https://github.com/therealjohn/engagement-agent-example
 repo_name: therealjohn/engagement-agent-example
@@ -41,12 +41,10 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Documentation map: overview.md
+  - Explore the engagement agent: overview.md
   - Concepts:
-      - Building persistent agents: persistent-agents-guide.md
-  - The example:
-      - Project definition: project-definition.md
-      - Private data boundary: private-data.md
+      - Persistent agent patterns: persistent-agents-guide.md
+  - Customer engagement workflow: project-definition.md
   - Build along:
       - build/README.md
       - "1. Set up your workspace": build/01-set-up-workspace.md
@@ -59,19 +57,34 @@ nav:
       - "7. Add the web app": build/07-add-web-app.md
       - "8. Add the Teams bot and daily routine": build/08-add-teams.md
       - "9. Add Microsoft 365 work context": build/09-add-work-context.md
-      - "Deferred: Polish the agent's voice and responses": build/polish-agent.md
-  - Decisions:
+      - "10. Improve responses with evals": build/10-improve-responses-with-evals.md
+      - "Make the agent always on": build/always-on-overview.md
+      - "11. Record every run": build/11-record-every-run.md
+      - "12. Require approval for irreversible actions": build/12-require-approval-for-irreversible-actions.md
+      - "13. Add an event inbox and timers": build/13-add-an-event-inbox-and-timers.md
+      - "14. Make the work scan durable": build/14-make-the-work-scan-durable.md
+      - "15. Add helper agents": build/15-add-helper-agents.md
+      - "16. Deliver through an outbox": build/16-deliver-through-an-outbox.md
+      - "17. Manage context and cost": build/17-manage-context-and-cost.md
+  - Technology choices:
       - decisions/README.md
-      - "Agent runtime": decisions/0001-agent-runtime.md
+      - "Choose an agent runtime": decisions/0001-agent-runtime.md
       - "Engagement state store": decisions/0002-engagement-state-store.md
       - "Model access": decisions/0003-model-access.md
       - "Documentation site": decisions/0004-documentation-site.md
-      - "Review surface": decisions/0005-review-surface.md
+      - "Review in Teams": decisions/0005-review-surface.md
       - "Agent memory": decisions/0006-agent-memory.md
       - "Web app architecture": decisions/0007-web-app.md
       - "Microsoft 365 work context": decisions/0008-work-context.md
+      - "Run ledger": decisions/0009-run-ledger.md
+      - "Approvals": decisions/0010-approvals.md
+      - "Event inbox and worker": decisions/0011-event-inbox-and-worker.md
+      - "Durable work scan": decisions/0012-durable-work-scan.md
+      - "Helper agents": decisions/0013-helper-agents.md
+      - "Outbox for Teams messages": decisions/0014-outbox.md
   - Reference:
       - reference/README.md
       - Repository layout: reference/repository-layout.md
       - Configuration: reference/configuration.md
       - Architecture: reference/architecture.md
+      - Use customer data in a pilot: private-data.md

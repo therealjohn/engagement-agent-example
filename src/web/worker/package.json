@@ -1,0 +1,23 @@
+{
+  "name": "@engagement/worker",
+  "private": true,
+  "type": "module",
+  "main": "dist/src/functions.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test dist/test/worker.test.js",
+    "start": "npm run build && func start"
+  },
+  "dependencies": {
+    "@azure/ai-projects": "^2.11.0",
+    "@azure/data-tables": "^13.3.2",
+    "@azure/functions": "^4.0.0",
+    "@azure/identity": "^4.14.1",
+    "cron-parser": "^5.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}

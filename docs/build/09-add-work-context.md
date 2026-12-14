@@ -1,12 +1,8 @@
 # 9. Add Microsoft 365 work context
 
-**Status:** Code written and unit tested (79 tests). The Work IQ connection, consent flow, toolbox, and routine have not yet been deployed and tested end to end. Items marked **Unverified** are expected behavior that this guide has not confirmed.
+The CRM records what your team has logged, but a new commitment may still be in email, chat, or a meeting transcript. Connect [Work IQ](https://learn.microsoft.com/microsoft-365-copilot/extensibility/workiq-overview) through a Foundry toolbox so the agent can read activity with your Microsoft 365 permissions. You'll test a cited answer and a work scan that updates follow-ups and saves drafts without sending email.
 
-At the end of this step, the agent can read what happened with your customers in Microsoft 365: meetings and their transcripts, Teams chats and group chats, and email. You can ask it what a customer asked for in last week's call. A routine runs every four hours on weekdays and turns that activity into follow-ups, completed follow-ups, email drafts, and a Teams reminder.
-
-The agent reaches Microsoft 365 through [Work IQ](https://learn.microsoft.com/microsoft-365-copilot/extensibility/workiq-overview). Work IQ answers with your Microsoft 365 permissions. It doesn't give the agent a mailbox or tenant-wide access, and the agent still can't send email.
-
-This step assumes the Teams bot and `daily-review` routine from [step 8](08-add-teams.md). The identity and trust decisions are in [0008](../decisions/0008-work-context.md).
+Use the Teams bot from [step 8](08-add-teams.md) for scan reminders. Leave unattended scans disabled until you've checked the routine's identity and results in your tenant.
 
 ## What changes
 
@@ -26,7 +22,7 @@ flowchart LR
 | Single-tenant Entra app registration | Azure CLI or Entra admin center | OAuth client for the Work IQ connection |
 | `workiq` | `azure.yaml`, `host: azure.ai.connection` | OAuth2 connection to the Work IQ MCP server; stores each user's token |
 | `work-tools` | `azure.yaml`, `host: azure.ai.toolbox` | Exposes the `workiq` connection as an MCP endpoint for the agent |
-| `work-scan` | `azure.yaml`, `host: azure.ai.routine` | Runs the work scan every four hours on weekdays, as you |
+| `work-scan` | `azure.yaml`, `host: azure.ai.routine` | Defines a four-hour weekday scan using the routine creator's identity |
 | `work_context.py` | agent source | `ask_work_iq`, the scan tools, and email draft tools |
 | `workcontext` table | `infra/modules/engagement-storage.bicep` | Scan window, source items already handled, and drafts |
 
@@ -184,7 +180,7 @@ env:
 
 `main.py` adds the Work IQ instructions and tools when `WORKIQ_TOOLBOX_ENDPOINT` has a value.
 
-The routine runs as the person who deploys it:
+Configure the routine to use the creator's identity. This setting doesn't prove the routine can retrieve that user's Work IQ token:
 
 ```yaml
 work-scan:
@@ -245,19 +241,19 @@ Foundry stores one Work IQ token per user for each connection. Sign in once from
 
 If the playground shows its own sign-in prompt instead of a link in the agent's reply, complete that prompt; the result is the same stored token.
 
-**Unverified:** whether the web app and Teams bot can use Work IQ. The web app calls the agent with its managed identity, and the Teams bot calls it through the bot channel. Neither is you, so Foundry may ask each of them to consent, and a managed identity can't complete an interactive sign-in. Use the playground and the routine for Work IQ until this is tested.
+Start Work IQ tests in the Foundry playground with the user who granted consent. Web chat and Teams can reach the agent with different identities; a successful playground call doesn't establish access on either surface.
 
 ## Step 6: Test in chat
 
-The sample accounts (Adventure Works, Contoso, Fabrikam, Northwind Traders, Tailwind Traders) are fictional. Work IQ will find nothing about them unless your Microsoft 365 data mentions them. To get real results, load your own accounts with [step 3](03-use-private-data.md) or ask about a real customer you work with.
+Use a test tenant. For the scan, use a customer that exists in the test CRM and a recent test email or meeting that names that customer and includes a clear commitment, owner, and due date. Work IQ can't find activity for fictional accounts unless your Microsoft 365 test data mentions them.
 
 Try these prompts in the playground:
 
-1. "What did I discuss with <customer> in meetings or chats this week?" The agent should call `ask_work_iq` and summarize with names and dates.
-2. "Did I promise <customer> anything in email in the last few days?"
-3. "Draft a recap email to <contact> about our last meeting." The agent should call `save_email_draft`. Then ask "List my email drafts" and "Discard that draft."
-4. "Run a work scan." The agent should call `start_work_scan`, ask Work IQ several questions, and finish with `finish_work_scan`. Check the web app for new follow-ups and their evidence notes.
-5. Run "Run a work scan" again right away. It should not create the same follow-ups twice.
+1. "What did I discuss with <customer> in meetings or chats this week?" Expect a summary with names and dates backed by a Work IQ call. In the trace, look for `ask_work_iq` at this step or `research_work_context` after [step 15](15-add-helper-agents.md).
+2. "Did I promise <customer> anything in email in the last few days?" Expect the answer to name the commitment and cite its source.
+3. "Draft a recap email to <contact> about our last meeting." Ask "List my email drafts" and confirm the draft appears. Ask "Discard that draft" and verify it no longer appears in the open list. No email should be sent.
+4. "Run a work scan." In the web app, check that the new follow-up has the expected owner, due date, and evidence note. At this step, look for `start_work_scan` and `finish_work_scan` in the trace; the completed sample uses `run_work_scan` instead (see [step 14](14-make-the-work-scan-durable.md)).
+5. Run "Run a work scan" again right away. The original follow-up should still appear exactly once.
 
 Teams can also show a draft based on the sample account records, without reading Microsoft 365 activity. The draft is for review only: select **Edit** to revise it, then copy the text into Outlook when it's ready. The agent doesn't send it.
 
@@ -265,7 +261,7 @@ Teams can also show a draft based on the sample account records, without reading
 
 ## Step 7: Test the routine
 
-Dispatch the routine instead of waiting for the schedule:
+If you're following this chapter's routine setup, try an on-demand dispatch in a test deployment instead of waiting for the schedule. If Foundry rejects a dispatch while the routine is disabled, use the interactive check above and leave the schedule disabled.
 
 ```powershell
 $env:AZURE_DEV_USER_AGENT = 'microsoft_foundry_skill'
@@ -273,9 +269,7 @@ azd ai routine dispatch work-scan
 azd ai routine run list work-scan --top 5
 ```
 
-Confirm the run completed. If anything changed or needs your attention, a Teams message arrives in the step 8 chat. If nothing did, no message is sent, so a quiet afternoon doesn't produce a notification.
-
-**Unverified:** whether a routine run with `identity: creator` uses the Work IQ token you stored in Step 5. If the run's output contains a consent link, the routine isn't reaching your stored token.
+Check the latest run's result. It should read the expected test activity as the consented user and send one Teams reminder if it found actionable changes. A run with no changes should send nothing. A consent link is a failed identity check, even if the run itself completed. Keep the routine disabled until the identity check and the duplicate follow-up check both pass. If you've reached step 14, leave the old routine disabled and use that chapter's manual test.
 
 Run the local tests after any change to the agent code:
 
@@ -325,4 +319,4 @@ Delete the Entra app registration or its client secret.
 
 ## Next step
 
-[Step 10](README.md#steps) is planned to cover account-manager coordination and call scheduling. The [polish guide](polish-agent.md) is deferred and has no step number.
+[Step 10](10-improve-responses-with-evals.md) measures response quality with Foundry evaluations. Steps 11 to 17 then make the agent always on; [Make the agent always on](always-on-overview.md) explains why and in what order.

@@ -1,12 +1,10 @@
 # 7. Add the web app
 
-**Status:** Implemented, deployed, and tested.
-
-At the end of this step, you have a browser-based workspace for reviewing customers, activity, blockers, and follow-ups, plus a chat interface for the hosted agent. The web app and agent use the same Azure Tables and Blob Storage, so a change made in either place is visible to the other.
+Chat is useful for asking about one customer, but it's hard to scan all open work that way. Add a web app with customer records, blockers, follow-ups, and agent chat. The app and agent share Azure Tables and Blob Storage, so a note saved in either place appears on the same customer timeline.
 
 The app is a React and TypeScript single-page application with a Fastify API in the same Node.js project. One Azure Container App serves both the API and the built client. The API uses a managed identity for Azure access; the browser never receives storage or Foundry credentials.
 
-This step assumes the hosted agent and storage from [step 5](05-deploy-to-foundry.md), and the agent memory setup from [step 6](06-add-memory.md). The design choices are in [decision 0007](../decisions/0007-web-app.md).
+Use the hosted agent and storage from [step 5](05-deploy-to-foundry.md) and the memory setup from [step 6](06-add-memory.md).
 
 ## What the app does
 
@@ -17,7 +15,7 @@ This step assumes the hosted agent and storage from [step 5](05-deploy-to-foundr
 - Starts and resumes agent conversations, streaming the response and tool activity into the chat.
 - Reads and writes the same engagement records as the agent.
 
-The web app is for one owner per deployment, matching the sample's data model. It is not a multi-user CRM. See the [private data boundary](../private-data.md) before using real customer information.
+The web app is for one owner per deployment, matching the sample's data model. Review [where pilot data goes](../private-data.md) before connecting real customer records.
 
 ## A look at the app
 
@@ -53,7 +51,7 @@ The API validates requests, owns the Azure SDK clients, and serves the productio
 
 ## Step 1: Inspect the web project
 
-The complete implementation is in `src/web`:
+Use `src/web` in the completed sample as a reference for adding the React client and Fastify API to your build workspace. Connect the customer, review, and chat features first; the approval, background-work, and usage panels depend on services added in later chapters.
 
 ```text
 src/web/
@@ -198,11 +196,9 @@ Sign in with the Entra account that provisioned the app. An unauthenticated brow
 
 ## Step 6: Check your work
 
-Use the synthetic seed data first. Verify these paths:
+Use synthetic data. If the hosted ledger is empty, ask the agent to list the accounts. The first ledger read loads the sample records when `ENGAGEMENT_SEED_DIR` is set to `seed`.
 
-If the hosted ledger has not been seeded, ask the agent to list the accounts first. The agent populates the sample records on its first ledger read when `ENGAGEMENT_SEED_DIR` is set to `seed`.
-
-1. Open **Customers** and check **Attention** in **Overview**.
+1. Open **Customers** and confirm the seeded accounts appear. In **Overview**, confirm **Attention** lists accounts with open work.
 2. Open a customer and add a note. Confirm it appears in the activity timeline.
 3. Add or update a follow-up, including an owner and a step. Confirm the change appears in the follow-up list and attention view.
 4. Open agent chat and ask "What notes and open follow-ups does Adventure Works have?" Confirm the response includes the record you added in the app.
@@ -239,4 +235,4 @@ For web-only cleanup, review the resources in `infra/modules/web.bicep` and `inf
 
 ## Next step
 
-Step 8 adds the Teams personal bot and scheduled review routine. See [decision 0005](../decisions/0005-review-surface.md).
+[Add the Teams bot and daily routine](08-add-teams.md) to receive a review without opening the web app.

@@ -25,6 +25,7 @@ const pick = (...keys) => keys.map((k) => values[k]).find(Boolean);
 const env = {
   ENGAGEMENT_TABLE_ENDPOINT: pick('ENGAGEMENT_TABLE_ENDPOINT', 'engagementTableEndpoint'),
   ENGAGEMENT_BLOB_ENDPOINT: pick('ENGAGEMENT_BLOB_ENDPOINT', 'engagementBlobEndpoint'),
+  ENGAGEMENT_QUEUE_ENDPOINT: pick('ENGAGEMENT_QUEUE_ENDPOINT', 'engagementQueueEndpoint'),
   FOUNDRY_PROJECT_ENDPOINT: pick('FOUNDRY_PROJECT_ENDPOINT', 'AZURE_AI_PROJECT_ENDPOINT'),
   AGENT_NAME: pick('AGENT_NAME', 'AGENT_AGENT_FRAMEWORK_AGENT_BASIC_RESPONSES_NAME') ?? 'persistent-agent-example',
 };

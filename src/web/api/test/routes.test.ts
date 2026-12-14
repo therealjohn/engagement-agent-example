@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { buildApp } from '../src/app.js';
+import { HttpError } from '../src/errors.js';
+import { EXECUTORS } from '../src/routes/actions.js';
 import { fakeAgent, memoryBlobs, memoryTables } from './fakes.js';
 
 const now = () => new Date('2025-06-15T12:00:00Z');
@@ -45,9 +48,148 @@ async function setup() {
   const memory = memoryTables();
   const blobs = memoryBlobs();
   const agent = fakeAgent();
-  const app = await buildApp({ tables: memory.tables, blobs, agent, now });
-  return { app, ...memory, blobs, agent };
+  const wake = vi.fn(async (_owner: string) => {});
+  const app = await buildApp({ tables: memory.tables, blobs, agent, now, wake });
+  return { app, ...memory, blobs, agent, wake };
 }
+
+describe('run cost API', () => {
+  it('returns seven-day token totals and the five largest recent runs', async () => {
+    const { app, seed } = await setup();
+    seed('runs', [
+      { id: 'run-new', trigger: 'teams', status: 'succeeded', started_at: '2025-06-15T10:00:00Z',
+        input_tokens: 100, cached_tokens: 25, output_tokens: 20 },
+      { id: 'run-old', trigger: 'schedule', status: 'succeeded', started_at: '2025-06-01T10:00:00Z',
+        input_tokens: 900, cached_tokens: 0, output_tokens: 100 },
+    ]);
+
+    const response = await app.inject('/api/run-costs');
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.days).toHaveLength(7);
+    expect(body.days[0]).toMatchObject({ date: '2025-06-09', runs: 0 });
+    expect(body.days[6]).toMatchObject({ date: '2025-06-15', runs: 1, inputTokens: 100, cachedTokens: 25, outputTokens: 20 });
+    expect(body.expensive).toMatchObject([
+      { id: 'run-new', trigger: 'teams', inputTokens: 100, cachedTokens: 25, outputTokens: 20 },
+    ]);
+  });
+});
+
+describe('delete approvals API', () => {
+  const id = 'act-0123456789abcdef01234567';
+  const path = `/api/actions/${id}`;
+  const eventId = `approval:${id}`;
+  const action = {
+    id, tool: 'delete_contact', arguments: '{"contact_id":"ct-target"}', summary: 'Delete the target contact.',
+    status: 'pending', expires_at: '2025-06-15T13:00:00+00:00', result: '',
+  };
+
+  it('has a web executor for every model-facing delete tool', () => {
+    const contract = JSON.parse(readFileSync(
+      new URL('../../../engagement-agent/tests/approval-executors.json', import.meta.url), 'utf8',
+    ));
+    expect(Object.fromEntries(Object.entries(EXECUTORS).map(([name, target]) => [name, target.argument]))).toEqual(contract);
+  });
+
+  it('only deletes the stored target, once even when approvals race', async () => {
+    const { app, seed, store, tables, agent, wake } = await setup();
+    seed('pendingactions', [action]);
+    seed('contacts', [{ id: 'ct-target' }, { id: 'ct-other' }]);
+    const contacts = tables.table('contacts').raw;
+    const deleteContact = contacts.delete.bind(contacts);
+    const remove = vi.spyOn(contacts, 'delete').mockImplementation(async (contactId) => {
+      expect(store('pendingactions').get(id)).toMatchObject({ status: 'approved', result: '' });
+      expect(store('inbox').size).toBe(0);
+      await deleteContact(contactId);
+    });
+    expect((await app.inject(path)).json()).toEqual({ status: 'pending', summary: action.summary, result: '' });
+    const approve = () => app.inject({ method: 'POST', url: `${path}/approve`, payload: { contact_id: 'ct-other' } });
+
+    const responses = await Promise.all([approve(), approve()]);
+    expect(responses.map((response) => response.statusCode)).toEqual([200, 200]);
+    expect(remove).toHaveBeenCalledExactlyOnceWith('ct-target');
+    expect([...store('contacts').keys()]).toEqual(['ct-other']);
+    expect(store('pendingactions').get(id)).toMatchObject({
+      status: 'approved', decided_by: 'web:local', result: 'Deleted the contact.', inbox_state: 'sent',
+    });
+    expect(store('inbox').get(eventId)).toMatchObject({
+      PartitionKey: 'default', RowKey: eventId, type: 'approval_decided', origin: 'system', priority: 0,
+      status: 'pending', attempts: 0, received_at: now().toISOString(),
+      payload: JSON.stringify({ action_id: id, status: 'approved', result: 'Deleted the contact.' }),
+    });
+    expect(wake).toHaveBeenCalledExactlyOnceWith('default');
+    expect((await app.inject(path)).json()).toMatchObject({ status: 'approved', result: 'Deleted the contact.' });
+    expect(agent.sent).toEqual([]);
+  });
+
+  it.each([
+    ['reject', '2025-06-15T13:00:00+00:00', 'rejected'],
+    ['approve', '2025-06-15T12:00:00+00:00', 'expired'],
+  ] as const)('leaves the record intact when deciding %s with expiry %s', async (decision, expiry, status) => {
+    const { app, seed, store } = await setup();
+    seed('pendingactions', [{ ...action, expires_at: expiry }]);
+    seed('contacts', [{ id: 'ct-target' }]);
+    const result = await app.inject({ method: 'POST', url: `${path}/${decision}` });
+    expect(result.json()).toMatchObject({ status });
+    expect(store('pendingactions').get(id)).toMatchObject({ status, inbox_state: 'sent' });
+    expect(JSON.parse(String(store('inbox').get(eventId)?.payload))).toEqual({
+      action_id: id, status, result: result.json().result,
+    });
+    expect((await app.inject({ method: 'POST', url: `${path}/approve` })).json()).toMatchObject({ status });
+    expect(store('contacts').has('ct-target')).toBe(true);
+  });
+
+  it('refuses unknown requests and records failed or invalid stored commands without retrying', async () => {
+    const { app, seed, store, tables } = await setup();
+    const approve = () => app.inject({ method: 'POST', url: `${path}/approve` });
+    expect((await approve()).statusCode).toBe(404);
+    seed('contacts', [{ id: 'ct-target' }]);
+    seed('pendingactions', [{ ...action, arguments: '{"contact_id":"ct-target","unexpected":true}' }]);
+    expect((await approve()).json()).toMatchObject({ status: 'failed' });
+    expect(store('contacts').has('ct-target')).toBe(true);
+    expect(store('pendingactions').get(id)).toMatchObject({ status: 'failed', inbox_state: 'sent' });
+    expect(JSON.parse(String(store('inbox').get(eventId)?.payload))).toMatchObject({ action_id: id, status: 'failed' });
+
+    seed('pendingactions', [action]);
+    const remove = vi.spyOn(tables.table('contacts').raw, 'delete').mockRejectedValue(new Error('Storage failure'));
+    expect((await approve()).json()).toMatchObject({ status: 'failed' });
+    expect((await approve()).json()).toMatchObject({ status: 'failed' });
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(store('contacts').has('ct-target')).toBe(true);
+  });
+
+  it('returns a recorded decision and leaves the worker a pending marker on inbox failure', async () => {
+    const { app, seed, store, tables, wake } = await setup();
+    seed('pendingactions', [action]);
+    vi.spyOn(tables.table('inbox').raw, 'create').mockRejectedValueOnce(new HttpError(503, 'Storage unavailable'));
+    const result = await app.inject({ method: 'POST', url: `${path}/reject` });
+    expect(result.statusCode).toBe(200);
+    expect(result.json()).toMatchObject({ status: 'rejected' });
+    expect(store('pendingactions').get(id)).toMatchObject({ status: 'rejected', inbox_state: 'pending' });
+    expect(store('inbox').size).toBe(0);
+    expect(wake).not.toHaveBeenCalled();
+  });
+
+  it('marks a decision sent if the inbox already contains it', async () => {
+    const { app, seed, store, wake } = await setup();
+    seed('pendingactions', [action]);
+    seed('inbox', [{ id: eventId, type: 'approval_decided', status: 'done' }]);
+    expect((await app.inject({ method: 'POST', url: `${path}/reject` })).json()).toMatchObject({ status: 'rejected' });
+    expect(store('pendingactions').get(id)).toMatchObject({ status: 'rejected', inbox_state: 'sent' });
+    expect(store('inbox').get(eventId)).toMatchObject({ status: 'done' });
+    expect(wake).not.toHaveBeenCalled();
+  });
+
+  it('makes the follow-up cascade disclosed on the card', async () => {
+    const { app, seed, store } = await setup();
+    seed('followups', [{ id: 'fup-target' }]);
+    seed('followupsteps', [{ id: 'step-target', followup_id: 'fup-target' }]);
+    seed('followupnotes', [{ id: 'note-target', followup_id: 'fup-target' }]);
+    seed('pendingactions', [{ ...action, tool: 'delete_follow_up', arguments: '{"follow_up_id":"fup-target"}' }]);
+    expect((await app.inject({ method: 'POST', url: `${path}/approve` })).json()).toMatchObject({ status: 'approved' });
+    for (const name of ['followups', 'followupsteps', 'followupnotes']) expect(store(name).size).toBe(0);
+  });
+});
 
 describe('customers API', () => {
   it('cascade-deletes everything that references the customer', async () => {

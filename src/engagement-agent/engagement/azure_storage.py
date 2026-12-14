@@ -8,11 +8,15 @@ properties instead of replacing the row.
 
 import json
 import os
+import random
+import time
+from collections.abc import Callable
 from dataclasses import MISSING, asdict, fields
 from functools import lru_cache
 from pathlib import Path
 
-from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
+from azure.core import MatchConditions
+from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
 from azure.data.tables import TableServiceClient, UpdateMode
 from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobServiceClient, ContentSettings
@@ -42,18 +46,18 @@ def check_config() -> None:
 
 
 @lru_cache
-def _credential() -> DefaultAzureCredential:
+def credential() -> DefaultAzureCredential:
     return DefaultAzureCredential()
 
 
 @lru_cache
 def table_service():
-    return TableServiceClient(os.environ["ENGAGEMENT_TABLE_ENDPOINT"], credential=_credential())
+    return TableServiceClient(os.environ["ENGAGEMENT_TABLE_ENDPOINT"], credential=credential())
 
 
 @lru_cache
 def blob_service():
-    return BlobServiceClient(os.environ["ENGAGEMENT_BLOB_ENDPOINT"], credential=_credential())
+    return BlobServiceClient(os.environ["ENGAGEMENT_BLOB_ENDPOINT"], credential=credential())
 
 
 def _entity(row: dict) -> dict:
@@ -197,8 +201,41 @@ def read_entity(name: str, row_key: str) -> dict | None:
 
 
 def merge_entity(name: str, row_key: str, changes: dict) -> None:
+    """Blind merge. Use update_with_etag when the new value depends on the current one."""
     entity = {"PartitionKey": PARTITION, "RowKey": row_key, **changes}
     table_service().get_table_client(name).upsert_entity(entity, mode=UpdateMode.MERGE)
+
+
+class ConflictError(RuntimeError):
+    """Another writer kept changing the row, so the update gave up."""
+
+
+def update_with_etag(name: str, row_key: str, change: Callable[[dict], dict], attempts: int = 5) -> dict:
+    """Read a row, apply change() to it, and write the result only if nobody changed it meanwhile.
+
+    change() receives the current row without storage keys ({} when it doesn't exist) and
+    returns the properties to set. It may run more than once, so it must not have side effects.
+    """
+    client = table_service().get_table_client(name)
+    for attempt in range(attempts):
+        try:
+            current = client.get_entity(PARTITION, row_key)
+            etag = current.metadata["etag"]
+        except ResourceNotFoundError:
+            current, etag = None, None
+        changes = change(_plain(current) if current is not None else {})
+        entity = {"PartitionKey": PARTITION, "RowKey": row_key, **changes}
+        try:
+            if etag is None:
+                client.create_entity(entity)
+            else:
+                client.update_entity(
+                    entity, mode=UpdateMode.MERGE, etag=etag, match_condition=MatchConditions.IfNotModified
+                )
+            return {**(_plain(current) if current is not None else {}), **changes}
+        except (ResourceModifiedError, ResourceExistsError):
+            time.sleep(min(0.1 * 2**attempt, 2) + random.random() / 10)
+    raise ConflictError(f"{name}/{row_key} kept changing; try again.")
 
 
 def add_related(name: str, record: dict) -> None:

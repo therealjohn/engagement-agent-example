@@ -1,8 +1,11 @@
 # Copyright (c) Microsoft. All rights reserved.
 
+import asyncio
 import json
 import os
+import re
 import uuid
+from contextlib import aclosing
 from dataclasses import asdict
 from datetime import date
 from typing import Annotated, Literal
@@ -11,15 +14,18 @@ from agent_framework import Agent, tool
 from agent_framework.foundry import FoundryChatClient
 from agent_framework_foundry_hosting import ResponsesHostServer
 from azure.ai.agentserver.activity import ActivityAgentServerHost
+from azure.ai.agentserver.responses.aio import ResponseEventStream
 from azure.identity import DefaultAzureCredential
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 import crm_tools
+import helpers
 import status_card
 import teams
+import timer_tools
 import work_context
-from engagement import memory, review, state, store
+from engagement import inbox, memory, review, runs, state, store
 
 load_dotenv()
 
@@ -65,9 +71,13 @@ specific tools to change it:
 - Follow-up details: get_follow_up, update_follow_up, add_follow_up_step,
   update_follow_up_step, delete_follow_up_step, add_follow_up_note,
   delete_follow_up.
-Look up ids with list_accounts and the list_ tools instead of guessing. Before
-any delete, say what will be removed and wait for the user to confirm. Prefer
-archiving a customer over delete_account.
+Look up ids with list_accounts and the list_ tools instead of guessing. Only
+request a permanent deletion when the user explicitly asks for one. Prefer
+archiving a customer over deleting it. Delete tools only show an approval
+card. After a successful request, tell the user that nothing was deleted and
+to choose Delete or Keep on the card. Text confirmation does not approve it.
+Do not repeat a pending delete request when the user says "yes" or "confirm".
+Never claim a deletion happened in the turn that requested approval.
 
 Customer-facing replies:
 - Speak to the account owner as "you". Never refer to the owner by name or as "the owner" in a message sent to that person.
@@ -120,6 +130,28 @@ to show one in Teams for review. Editing or showing a draft never sends it.
 
 def _review_date(as_of: str | None) -> date:
     return store.parse_date(as_of, "as_of") if as_of else date.today()
+
+
+def _record_response_usage(event) -> None:
+    event_type = event.get("type") if isinstance(event, dict) else getattr(event, "type", None)
+    if event_type != "response.completed":
+        return
+    response = event.get("response") if isinstance(event, dict) else getattr(event, "response", None)
+    if response is None:
+        return
+    usage = response.get("usage") if isinstance(response, dict) else getattr(response, "usage", None)
+    if usage is None:
+        return
+
+    def value(obj, name):
+        return obj.get(name) if isinstance(obj, dict) else getattr(obj, name, None)
+
+    details = value(usage, "input_tokens_details")
+    runs.record_usage(runs.current_run_id(), {
+        "input_tokens": value(usage, "input_tokens"),
+        "cached_tokens": value(details, "cached_tokens"),
+        "output_tokens": value(usage, "output_tokens"),
+    })
 
 
 @tool(approval_mode="never_require")
@@ -350,6 +382,47 @@ async def save_review_plan(
 class Host(ResponsesHostServer, ActivityAgentServerHost):
     """Serve the Responses protocol (web, routines) and the Activity protocol (Teams)."""
 
+    async def _handle_response(self, request, context, cancellation_signal):
+        if not inbox.enabled():
+            async with aclosing(super()._handle_response(request, context, cancellation_signal)) as events:
+                async for event in events:
+                    _record_response_usage(event)
+                    yield event
+            return
+
+        holder = (request.get("metadata") or {}).get("engagement_batch")
+        started = False
+        bound = None
+        try:
+            if holder is None:
+                async with inbox.interactive(), aclosing(super()._handle_response(request, context, cancellation_signal)) as events:
+                    async for event in events:
+                        _record_response_usage(event)
+                        started = True
+                        yield event
+                return
+            if not isinstance(holder, str) or not re.fullmatch(r"run-[a-f0-9]{32}", holder):
+                raise inbox.Busy("Invalid background lease.")
+            bound = await asyncio.to_thread(inbox.bind, holder, context.response_id)
+            remaining = min(runs.max_seconds(), (bound.deadline - inbox.now()).total_seconds())
+            token = inbox.batch.set(bound)
+            try:
+                async with asyncio.timeout(remaining), aclosing(super()._handle_response(request, context, cancellation_signal)) as events:
+                    async for event in events:
+                        _record_response_usage(event)
+                        started = True
+                        yield event
+            finally:
+                inbox.batch.reset(token)
+        except (inbox.Busy, TimeoutError) as error:
+            message = str(error) if isinstance(error, inbox.Busy) else "The agent run exceeded its time limit."
+            if bound:
+                runs.finish(bound.id, "failed", error=message)
+            stream = ResponseEventStream(response_id=context.response_id)
+            if not started:
+                yield stream.emit_created()
+            yield stream.emit_failed(message=message)
+
 
 def main():
     model_name = os.getenv("AZURE_AI_MODEL_DEPLOYMENT_NAME") or os.getenv("FOUNDRY_MODEL_NAME")
@@ -371,12 +444,26 @@ def main():
 
     # Stage 9: Work IQ and the work scan. The tools report when no toolbox is set.
     instructions = f"{instructions}\n\n{work_context.INSTRUCTIONS}"
+    if inbox.enabled():
+        instructions = f"{instructions}\n\n{timer_tools.INSTRUCTIONS}"
 
     client = FoundryChatClient(
         project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
         model=model_name,
         credential=DefaultAzureCredential(),
     )
+    helper_model = os.getenv("HELPER_MODEL_DEPLOYMENT", "").strip()
+    helper_client = (
+        FoundryChatClient(
+            project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
+            model=helper_model,
+            credential=DefaultAzureCredential(),
+        )
+        if helper_model
+        else client
+    )
+    helpers.configure(helper_client)
+    work_context.configure_scan(client)
 
     agent = Agent(
         client=client,
@@ -397,10 +484,14 @@ def main():
             teams.send_meeting_proposal,
             teams.show_email_draft,
             status_card.show_status_update,
+            helpers.research_work_context,
             *memory_tools,
             *work_context.TOOLS,
+            *(timer_tools.TOOLS if inbox.enabled() else []),
         ],
         context_providers=context_providers,
+        # Stage 11: record every run and cap its tool calls and time, whichever surface starts it.
+        middleware=runs.middleware(),
         # History will be managed by the hosting infrastructure, thus there
         # is no need to store history by the service. Learn more at:
         # https://developers.openai.com/api/reference/resources/responses/methods/create

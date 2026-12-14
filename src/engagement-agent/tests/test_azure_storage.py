@@ -1,20 +1,36 @@
+import itertools
 import json
 import shutil
 from datetime import date
 from pathlib import Path
 
 import pytest
-from azure.core.exceptions import ResourceExistsError, ResourceNotFoundError
+from azure.core import MatchConditions
+from azure.core.exceptions import ResourceExistsError, ResourceModifiedError, ResourceNotFoundError
 from azure.data.tables import UpdateMode
 
 from engagement import azure_storage, review, state, store
 
 SAMPLE_DATA = Path(__file__).resolve().parents[3] / "samples" / "data"
+_etags = itertools.count(1)
+
+
+class Entity(dict):
+    """Like azure.data.tables.TableEntity: a dict with the row's etag in metadata."""
+
+    def __init__(self, row, etag):
+        super().__init__(row)
+        self.metadata = {"etag": etag}
 
 
 class FakeTable:
     def __init__(self):
         self.rows = {}
+        self.etags = {}
+
+    def _store(self, key, row):
+        self.rows[key] = row
+        self.etags[key] = f'W/"{next(_etags)}"'
 
     def query_entities(self, query_filter, parameters):
         clauses = [clause.split(" eq @") for clause in query_filter.split(" and ")]
@@ -30,21 +46,29 @@ class FakeTable:
     def upsert_entity(self, entity, mode):
         key = (entity["PartitionKey"], entity["RowKey"])
         if mode == UpdateMode.MERGE:
-            self.rows[key] = {**self.rows.get(key, {}), **entity}
+            self._store(key, {**self.rows.get(key, {}), **entity})
         else:
-            self.rows[key] = dict(entity)
+            self._store(key, dict(entity))
+
+    def update_entity(self, entity, mode, etag=None, match_condition=None):
+        key = (entity["PartitionKey"], entity["RowKey"])
+        if key not in self.rows:
+            raise ResourceNotFoundError("missing")
+        if match_condition == MatchConditions.IfNotModified and self.etags.get(key, 'W/"0"') != etag:
+            raise ResourceModifiedError("precondition failed")
+        self.upsert_entity(entity, mode)
 
     def create_entity(self, entity):
         key = (entity["PartitionKey"], entity["RowKey"])
         if key in self.rows:
             raise ResourceExistsError("exists")
-        self.rows[key] = dict(entity)
+        self._store(key, dict(entity))
 
     def get_entity(self, partition_key, row_key):
-        try:
-            return dict(self.rows[(partition_key, row_key)])
-        except KeyError:
-            raise ResourceNotFoundError("missing") from None
+        key = (partition_key, row_key)
+        if key not in self.rows:
+            raise ResourceNotFoundError("missing")
+        return Entity(self.rows[key], self.etags.get(key, 'W/"0"'))
 
     def delete_entity(self, partition_key, row_key):
         self.rows.pop((partition_key, row_key), None)

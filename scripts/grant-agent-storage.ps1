@@ -24,16 +24,25 @@ foreach ($attempt in 1..6) {
 }
 if (-not $principalId) { throw "Could not read the identity of agent $agentName from $url." }
 
-$roles = 'Storage Table Data Contributor', 'Storage Blob Data Contributor'
-foreach ($role in $roles) {
-    $existing = az role assignment list --scope $storageId `
+$assignments = @(
+    @{ Role = 'Storage Table Data Contributor'; Scope = $storageId }
+    @{ Role = 'Storage Blob Data Contributor'; Scope = $storageId }
+)
+if ($env:engagementQueueEndpoint) {
+    $assignments += @{ Role = 'Storage Queue Data Message Sender'; Scope = "$storageId/queueServices/default/queues/wake" }
+}
+foreach ($assignment in $assignments) {
+    $role = $assignment.Role
+    $scope = $assignment.Scope
+    $existing = az role assignment list --scope $scope `
         --query "[?principalId=='$principalId' && roleDefinitionName=='$role'] | [0].id" --output tsv
+    if ($LASTEXITCODE -ne 0) { throw "Could not check the $role role assignment at $scope." }
     if ($existing) {
         Write-Host "Agent $agentName already has $role."
         continue
     }
     az role assignment create --assignee-object-id $principalId --assignee-principal-type ServicePrincipal `
-        --role $role --scope $storageId --output none
+        --role $role --scope $scope --output none
     if ($LASTEXITCODE -ne 0) { throw "Could not assign $role. You need Owner or User Access Administrator on the resource group." }
     Write-Host "Granted $role to agent $agentName ($principalId)."
 }

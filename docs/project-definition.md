@@ -1,59 +1,28 @@
-# Project definition
+# Customer engagement workflow
 
-## Purpose
+A customer follow-up can stay open for days after the chat where it was agreed. Engagement Agent stores that commitment with its owner, due date, and status. On the next review, it can flag the overdue item or skip it if someone already completed it. That continuity across runs is the value of a persistent agent.
 
-Build an opinionated Microsoft Foundry example that teaches persistent-agent engineering and can be adapted for real use. Readers should be able to follow the implementation steps or start with the completed example.
+## One goal, many runs
 
-The technology-agnostic [design guide](persistent-agents-guide.md) explains the underlying patterns. This project will demonstrate selected patterns in a concrete Microsoft implementation.
+The ongoing goal is to keep priority customer conversations moving. Reviewing an overdue commitment, drafting a response, or checking an account again tomorrow are individual tasks. Their value depends on what happened before: checking an account twice doesn't help if nothing changed, and a draft isn't a completed follow-up.
 
-## Example: customer engagement agent
+The agent is **persistent** because the next run reads the same ledger. It becomes **proactive** when a due timer starts a review or customer check without a chat prompt. It feels **always on** because it can respond to that work between conversations, even though it doesn't keep a model running while it waits.
 
-The agent helps organize high-priority customer conversations over time, based on priority projects and accounts.
+## What a review looks like
 
-Its ongoing goal is to keep a useful pipeline of customer conversations moving: identify relevant engagement opportunities, coordinate with account managers, follow up on issues, and help ensure calls are scheduled. An email draft is a task within that responsibility, not the goal itself.
+1. The agent loads accounts, signals, and open commitments from the engagement ledger. Code selects accounts with overdue work, a signal at or above its threshold, or no upcoming engagement.
+2. The model proposes a next step or a reason to wait using the account's evidence. For example, an overdue security questionnaire might need an owner to confirm a send date before the rollout call.
+3. Code checks the proposed outcomes and saves a plan. When you accept or complete a follow-up, the ledger preserves the change for the next run. The same records are available in the web app and Teams.
 
-### Working success criteria
+A useful review gives each priority account a justified next action or a reason to wait. It doesn't reward the agent for finding more meetings to schedule. With [Work IQ](build/09-add-work-context.md), the agent can also use consented Microsoft 365 context to draft email or propose a meeting. You send the email or invitation yourself.
 
-Use these as the initial baseline, subject to refinement during testing:
+## What Foundry and Azure provide
 
-- Each priority account has a justified next engagement or an explicit reason to wait.
-- Important signals and commitments have an owner and a next-action date.
-
-Conversation count alone is insufficient: the agent should not create unnecessary meetings to increase a metric.
-
-### Illustrative lifecycle
-
-A telemetry signal, such as a usage spike, identifies a possible opportunity. The agent checks its relevance to current priorities and existing work, proposes a next action, and requests review when needed. Account-manager input, an issue update, or a scheduled call changes the engagement state. A later run uses that state to decide whether to follow up, wait, or close the opportunity.
-
-This lifecycle is a design example, not implemented behavior.
-
-## Confirmed project requirements
-
-- Use Microsoft technologies and Microsoft Foundry.
-- Publish a reusable GitHub example with documentation that can also be hosted on GitHub Pages.
-- Provide conceptual documentation, an opinionated build-along, and reference documentation for the implemented sample.
-- Make architecture decisions collaboratively and build in increments that can be understood and tested before continuing.
-- Support testing with real private data without making that data part of the repository.
-- Never include credentials in the repository.
-
-## First working version: daily engagement review
-
-The first version that does useful work is a daily engagement review (build-along step 2). It reads priority accounts, telemetry signals, and open commitments, then produces a plan you review: which conversations need attention, why, and the proposed next step, or an explicit reason to wait.
-
-It doesn't send messages or schedule meetings. Delivery in Teams, outreach, scheduling, and follow-through across days come in later steps, each with explicit approval rules. See the [build-along overview](build/README.md) for the full sequence.
-
-## Decisions
-
-Decisions are recorded in [decision records](decisions/README.md).
-
-| Decision | Status |
+| What the sample needs | How it gets it |
 |---|---|
-| Agent runtime and language | [Accepted](decisions/0001-agent-runtime.md) |
-| Engagement state store | [Accepted](decisions/0002-engagement-state-store.md) |
-| Model access | [Accepted](decisions/0003-model-access.md) |
-| Documentation site | [Accepted](decisions/0004-documentation-site.md) |
-| Data sources: telemetry, CRM, account-manager input | [Step 3](build/03-use-private-data.md) uses local data entry or file exports. Live integrations remain open. |
-| Review surface: where you read and approve the plan | [Accepted: Teams](decisions/0005-review-surface.md) |
-| Microsoft 365 actions and identity: mail and calendar | Open; decided before step 9 |
+| Run custom Python review and approval logic without operating an agent server | [Foundry Agent Service](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents) hosts the container, exposes its endpoints, and assigns an Entra identity. Your code still decides what to review, what to save, and what needs approval. |
+| Share records across runs and interfaces | [Azure Table Storage and Blob Storage](reference/architecture.md) keep the ledger and review plans outside individual conversations. Start with JSON and SQLite when you only need to exercise the local workflow. |
+| Start work when no one is in chat | An [Azure Functions worker](build/13-add-an-event-inbox-and-timers.md) turns due timers into durable inbox events. It checks which work is pending and uses the run ledger to avoid replaying a completed run. |
+| Inspect records and correct the agent | A [web app on Azure Container Apps](build/07-add-web-app.md) serves the browser and API together. The API uses a managed identity to access the same ledger as the agent, without giving Azure credentials to browser code. |
 
-For each decision, document the requirement, alternatives, selected approach, trade-offs, and evidence from testing. Don't add services only to demonstrate them.
+[Run a daily review on synthetic data](build/02-run-daily-review.md) to see the basic loop before deploying it. Use the [architecture reference](reference/architecture.md) if you're adapting the completed sample.

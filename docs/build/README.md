@@ -1,37 +1,34 @@
 # Build along
 
-These steps build the customer engagement agent one capability at a time. Each step ends with something you can run and check before moving on. The completed sample in this repository is the result of all steps; if you only want to adapt it, use the [reference](../reference/README.md) instead.
+Build a customer engagement agent that remembers commitments, reviews work on a schedule, and asks before deleting records. Start with a local review on synthetic data, then add shared storage, user interfaces, and background execution. Follow the steps in order and check each result before moving on.
+
+Keep the completed sample as a reference and make the tutorial changes in a separate workspace. Copy or adapt the named files as you add each feature. Deploying the sample's `azure.yaml` as-is brings in services from later chapters.
 
 ## Steps
 
-| # | Step | What you can do at the end | Status |
-|---|---|---|---|
-| 1 | [Set up your workspace](01-set-up-workspace.md) | A Foundry project with a model deployment, signed-in tools, and a private data folder outside the repository. | Written; not yet tested end to end |
-| 2 | [Run a daily review on sample data](02-run-daily-review.md) | Scaffold the agent with `azd`, run it locally on synthetic accounts, and get a plan in your private output folder: which conversations need attention, why, and the proposed next step. The file holds the same message Teams will show later. Nothing is sent or scheduled. | Guide written; code tested offline (19 tests); live model run not yet tested |
-| 3 | [Use your own data privately](03-use-private-data.md) | Enter a few accounts in Inspector or import local exports, then run a review in an isolated data folder. | Written; not yet tested end to end |
-| 4 | [Remember commitments between reviews](04-remember-commitments.md) | Explicitly accepted follow-ups, owners, due dates, and completion persist in SQLite; completed items stop triggering later reviews. | Guide written; implementation not started |
-| 5 | [Deploy the agent to Foundry](05-deploy-to-foundry.md) | The agent runs as a hosted agent from a separate `hosted` azd environment. azd provisions a storage account; accounts, follow-ups, and plans live in Azure Table and Blob Storage, so every session and routine sees the same data. | Tested |
-| 6 | [Add Foundry memory](06-add-memory.md) | Save instructions, preferences, and outcomes in a Foundry memory store, recall them across sessions, and inspect or delete entries. | Foundry backend exercised live from a local process; hosted path not yet verified |
-| 7 | [Add the web app](07-add-web-app.md) | Review customers, activity, blockers, and follow-ups in a React app; chat with the agent while sharing the same engagement data. | Tested |
-| 8 | [Add the Teams bot and daily routine](08-add-teams.md) | Install the personal bot, chat with the agent, send a message on request, and receive the weekday review summary in Teams. | Tested; see [decision 0005](../decisions/0005-review-surface.md) |
-| 9 | [Add Microsoft 365 work context](09-add-work-context.md) | Connect Work IQ through a Foundry toolbox so the agent can read meetings, transcripts, chats, and email, and run a four-hour routine that maintains follow-ups, saves email drafts, and sends Teams reminders. | Written; code unit tested; Work IQ consent and routine identity not yet tested |
-| 10 | Coordinate and schedule | Account-manager coordination and call scheduling, with the Microsoft 365 identity choice made explicit. | Planned |
-| 11 | Observe and evaluate | Traces, outcome-based evaluations, and cost checks for ongoing operation. | Planned |
+| # | Step | Checkpoint |
+|---|---|---|
+| 1 | [Set up your workspace](01-set-up-workspace.md) | A Foundry model answers in the playground, and your data folder is outside your source directories. |
+| 2 | [Run a daily review on sample data](02-run-daily-review.md) | The local agent saves a plan naming which synthetic accounts need attention and why. |
+| 3 | [Use your own data privately](03-use-private-data.md) | A pilot review includes only your approved inputs and writes its plan to a separate folder. |
+| 4 | [Remember commitments between reviews](04-remember-commitments.md) | An accepted follow-up survives restart; completing it stops it from triggering reviews. |
+| 5 | [Deploy the agent to Foundry](05-deploy-to-foundry.md) | A hosted run reads engagement data from Azure Tables and saves its plan in Blob Storage. |
+| 6 | [Add Foundry memory](06-add-memory.md) | A new conversation recalls a saved preference without the original chat history. |
+| 7 | [Add the web app](07-add-web-app.md) | A note saved in agent chat appears on the web app's customer timeline. |
+| 8 | [Add the Teams bot and daily routine](08-add-teams.md) | The bot answers in personal chat and delivers a scheduled review card. |
+| 9 | [Add Microsoft 365 work context](09-add-work-context.md) | A consented Work IQ call returns customer evidence; rerunning the scan doesn't duplicate follow-ups. |
+| 10 | [Improve responses with evals](10-improve-responses-with-evals.md) | A Foundry eval compares the same response cases before and after a fix. |
+| 11 | [Record every run](11-record-every-run.md) | A run row shows its trigger and outcome; a retried review doesn't send another card. |
+| 12 | [Require approval for irreversible actions](12-require-approval-for-irreversible-actions.md) | A record stays in place until you select **Delete** on its approval card. |
+| 13 | [Add an event inbox and timers](13-add-an-event-inbox-and-timers.md) | A due check becomes an inbox event, and its completed run is linked in the ledger. |
+| 14 | [Make the work scan durable](14-make-the-work-scan-durable.md) | An interrupted scan resumes from its checkpoint without duplicating a follow-up. |
+| 15 | [Add helper agents](15-add-helper-agents.md) | A read-only helper summarizes Work IQ results; code validates extracted proposals before any write. |
+| 16 | [Deliver through an outbox](16-deliver-through-an-outbox.md) | A proactive message waits during quiet hours and is sent on a later run when due. |
+| 17 | [Manage context and cost](17-manage-context-and-cost.md) | The web app shows recent token usage, and a long Teams chat retains a summary of older turns. |
 
-Steps after 2 may be reordered as we test. Status values: Planned, Written (instructions exist), Tested (followed end to end and confirmed working).
+[Make the agent always on](always-on-overview.md) shows how the run ledger, approvals, inbox, and outbox fit together before you start step 11.
 
-Optional after step 6: [Use another memory service](other-memory-services.md) switches the same interface to Empirical and explains how to switch back. It does not change the step numbering.
-
-Deferred, with no step number: [Polish the agent's voice and responses](polish-agent.md) is an implementation guide for response quality, pending work, and Teams cards, measured with Foundry evaluations. Its place in the build-along will be decided after the changes are tested end to end.
-
-## What each step contains
-
-- The goal of the step and what you will have at the end.
-- Prerequisites, including results from earlier steps.
-- The decision it depends on, with a link to its [decision record](../decisions/README.md).
-- Instructions, then a "Check your work" section with the expected result.
-- Troubleshooting for problems seen while testing.
-- Costs and cleanup for any Azure resources the step creates.
+After step 6, optionally [switch to another memory service](other-memory-services.md). To configure an existing sample deployment, use the [configuration reference](../reference/configuration.md).
 
 ## Conventions
 

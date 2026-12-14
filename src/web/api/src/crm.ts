@@ -94,3 +94,12 @@ export async function deleteCustomer(tables: Tables, blobs: BlobStore, id: strin
   if (account.logoBlob) await blobs.delete(CONTAINERS.logos, account.logoBlob);
   await tables.table('accounts').delete(id);
 }
+
+export async function deleteFollowUp(tables: Tables, id: string): Promise<void> {
+  const steps = tables.table('followupsteps');
+  const notes = tables.table('followupnotes');
+  const filter = { followupId: id };
+  const [itemSteps, itemNotes] = await Promise.all([steps.list(filter), notes.list(filter)]);
+  await Promise.all([...itemSteps.map((row) => steps.delete(row.id)), ...itemNotes.map((row) => notes.delete(row.id))]);
+  await tables.table('followups').delete(id);
+}

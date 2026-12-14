@@ -1,11 +1,12 @@
 # Reference
 
-Reference pages describe the sample as it exists in this repository: its layout, configuration, and architecture. Use them when adapting the sample. Each page states whether its content is implemented or planned.
+Use these pages to adapt the sample. Find the component that owns the behavior you want to change, then check its settings and data dependencies.
 
-| Page | Status |
+| Page | Use it to |
 |---|---|
-| [Repository layout](repository-layout.md) | Documentation layout implemented; application folders planned |
-| [Configuration](configuration.md) | Private data folder and `azd` environment boundary defined; not yet used by code |
-| [Architecture](architecture.md) | Design accepted; not implemented |
+| [Architecture](architecture.md) | Follow chat and scheduled work through the agent, worker, and shared storage. |
+| [Configuration](configuration.md) | Select model, storage, memory, and deployment settings. |
+| [Repository layout](repository-layout.md) | Find the Python agent, web app, Functions worker, infrastructure, and tests. |
+| [Use customer data in a pilot](../private-data.md) | Check what data each service receives or stores before bringing your own records. |
 
-Decisions behind the design are in the [decision records](../decisions/README.md).
+[Compare technology choices](../decisions/README.md) before replacing a component.

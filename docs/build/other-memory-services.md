@@ -1,8 +1,6 @@
 # Use another memory service
 
-**Status:** Empirical is implemented and was tested locally and on the hosted agent. This is an optional extension to [step 6](06-add-memory.md), not another numbered step.
-
-Step 6 uses Foundry memory. This guide switches the same agent to an external memory service, using [Empirical](https://empirical.gauzza.com/docs/rest-api) as the example. The engagement ledger, context provider, and memory tools stay the same. Only the backend and its connection settings change.
+After [adding Foundry memory](06-add-memory.md), you can test another provider without rewriting the agent's memory tools or moving the engagement ledger. Switch the memory backend to [Empirical](https://empirical.gauzza.com/docs/rest-api), then save and recall a test preference in a new conversation to confirm which store the agent uses.
 
 Changing the provider does not migrate or delete memories. Switching to a new store starts without the old provider's context; switching back reconnects the old store if you retained it.
 

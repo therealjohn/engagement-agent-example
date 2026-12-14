@@ -1,12 +1,12 @@
 datasets:
-  - name: polish-voice
-    file: ./evals/polish-voice.jsonl
+  - name: responses
+    file: ./evals/responses.jsonl
     tags:
       evaluation_level: turn
 evaluators:
-  - name: polish-voice-rubric
-    source: ./evals/polish-voice-rubric.json
-    displayName: polish-voice-rubric
+  - name: response-rubric
+    source: ./evals/response-rubric.json
+    displayName: response-rubric
     categories:
       - quality
       - agents
@@ -15,15 +15,15 @@ evaluators:
       - conversation
     
 evals:
-  - name: polish-voice
+  - name: responses
     description: Customer-facing writing voice, accuracy, and task behavior
-    dataset: polish-voice
+    dataset: responses
     evaluationLevel: turn
     evaluators:
       - evaluator: builtin.task_completion
         initializationParameters:
           model: gpt-5-mini 
-      - evaluator: polish-voice-rubric
+      - evaluator: response-rubric
         initializationParameters:
           model: gpt-5-mini 
       - evaluator: builtin.python_grader

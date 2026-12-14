@@ -6,6 +6,7 @@ import { foundryAgentClient, unconfiguredAgentClient } from './agent.js';
 import { buildApp } from './app.js';
 import { azureBlobStore } from './blobs.js';
 import { azureTableFactory, createTables } from './tables.js';
+import { azureWake } from './wake.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const envFile = resolve(here, '../.env');
@@ -22,12 +23,14 @@ const credential = new DefaultAzureCredential(
 );
 const foundryEndpoint = process.env.FOUNDRY_PROJECT_ENDPOINT;
 const agentName = process.env.AGENT_NAME;
+const queueEndpoint = process.env.ENGAGEMENT_QUEUE_ENDPOINT;
 
 const app = await buildApp(
   {
     tables: createTables(azureTableFactory(required('ENGAGEMENT_TABLE_ENDPOINT'), credential)),
     blobs: azureBlobStore(required('ENGAGEMENT_BLOB_ENDPOINT'), credential),
     agent: foundryEndpoint && agentName ? foundryAgentClient(foundryEndpoint, agentName, credential) : unconfiguredAgentClient(),
+    wake: queueEndpoint ? azureWake(queueEndpoint, credential) : undefined,
   },
   { clientDist: resolve(here, '../../client/dist'), logger: true },
 );

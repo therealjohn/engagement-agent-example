@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 import work_context as wc
 from engagement import azure_storage, state, store
+import helpers
 from test_azure_storage import FakeTableService
 from test_crm_tools import backend  # noqa: F401
 
@@ -149,6 +150,53 @@ def test_ask_tool_uses_the_servers_question_parameter():
         SimpleNamespace(name="ask", inputSchema={"properties": {"q": {"type": "string"}}, "required": ["q"]}),
     ]
     assert wc._ask_tool(tools) == ("ask", "q")
+
+
+def test_source_key_ignores_title_punctuation_and_case():
+    left = wc.ScanItem(area="meeting", title="QBR: Launch!", occurred_on="2026-12-10",
+                       participants=["Sam Rivera", "Ana Lee"])
+    right = wc.ScanItem(area="meeting", title="qbr launch", occurred_on="2026-12-10",
+                        participants=["Ana Lee", "Sam Rivera"])
+    assert wc._source_key(left) == wc._source_key(right)
+
+
+@pytest.mark.parametrize("backend", ["local"], indirect=True)
+def test_durable_scan_resumes_after_an_item_failure(backend, connected, monkeypatch):  # noqa: F811
+    items = wc.ScanItems(items=[
+        wc.ScanItem(area="email", title="Recovery plan", occurred_on="2026-12-10",
+                    account_id="acct-contoso", commitment="Send the recovery plan",
+                    owner="Sam Rivera", due="2026-12-15", evidence="Sam: I will send the plan."),
+        wc.ScanItem(area="meeting", title="Launch review", occurred_on="2026-12-11",
+                    account_id="acct-fabrikam", commitment="Share the checklist",
+                    owner="Jordan Lee", due="2026-12-16", evidence="Jordan: I will share the checklist."),
+    ])
+    monkeypatch.setattr(wc, "_scan_client", object())
+    monkeypatch.setattr(wc, "_open_meetings", lambda: [])
+    monkeypatch.setattr(wc, "_ask", lambda _question: asyncio.sleep(0, result="Customer activity"))
+    monkeypatch.setattr(helpers, "extractor_configured", lambda: True)
+    monkeypatch.setattr(helpers, "extract_items", lambda *_args: asyncio.sleep(
+        0, result=SimpleNamespace(structured_output=items)
+    ))
+    original = wc._apply_scan_item
+    calls = 0
+
+    def fail_after_one(scan_id, item, source_key):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise RuntimeError("injected crash")
+        return original(scan_id, item, source_key)
+
+    monkeypatch.setattr(wc, "_apply_scan_item", fail_after_one)
+    with pytest.raises(RuntimeError, match="injected crash"):
+        asyncio.run(wc.run_work_scan.func("scan-test"))
+    monkeypatch.setattr(wc, "_apply_scan_item", original)
+
+    result = asyncio.run(wc.run_work_scan.func("scan-test"))
+    assert "2 follow-up(s) created" in result
+    assert len(_open_ids("acct-contoso")) == 1
+    assert len(_open_ids("acct-fabrikam")) == 1
+    assert wc._scan_read("scan-test")["phase"] == "done"
 
 # Pending meeting requests ---------------------------------------------------
 

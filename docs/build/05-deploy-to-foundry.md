@@ -1,8 +1,6 @@
 # 5. Deploy the agent to Foundry
 
-**Status:** Guide written. Not yet deployed and tested end to end.
-
-At the end of this step, the agent from step 4 runs as a hosted agent in your Foundry project. Its accounts, signals, commitments, and follow-ups live in Azure Table Storage, and its review plans live in Azure Blob Storage. azd creates the storage account, deploys the agent, and grants the agent's identity access to the storage. You check the result remotely with `azd ai agent invoke` and the Azure CLI.
+The local agent's SQLite database is tied to your machine. Deploy the agent to Foundry with Azure Tables for records and Blob Storage for plans. At the end, a hosted invocation can save a review and a new session can read the same follow-ups. The hosted store starts with synthetic seed data; this step doesn't upload your local database or pilot records.
 
 You deploy from a new azd environment named `hosted`. Your local environment, `src-dev`, keeps using the private folder on your machine. Both environments use the same Foundry project and model deployment.
 
@@ -32,7 +30,7 @@ flowchart LR
 
 The first time the hosted agent reads empty tables, it copies the synthetic sample data from a `seed` folder deployed with the code. Only synthetic data is deployed. Keep the private data from step 3 on your machine.
 
-Each person who uses this sample deploys their own agent and storage account, so all data in one deployment belongs to one owner. See [decision 0002](../decisions/0002-engagement-state-store.md).
+Deploy one agent and storage account per owner. The storage layout doesn't isolate multiple owners within a deployment.
 
 ### How the agent gets access
 
@@ -927,6 +925,6 @@ az storage account delete --name (azd env get-value engagementStorageAccount) --
 
 Don't run `azd down` to remove only the storage. It removes resources in the environment's resource group, which also contains your Foundry project. Deleting the `.azure\hosted` folder doesn't delete anything in Azure.
 
-## What's next
+## Next step
 
-[Step 6](06-add-memory.md) gives the agent memory of your instructions, preferences, and follow-up outcomes, kept outside the session like the ledger. [Step 8](08-add-teams.md) adds Teams, where a conversation and a later routine see the same accounts, follow-ups, and memories.
+[Add Foundry memory](06-add-memory.md) so new sessions can use your standing instructions and preferences as well as the shared ledger.

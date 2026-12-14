@@ -1,0 +1,9 @@
+{
+  "delete_account": "account_id",
+  "delete_blocker": "blocker_id",
+  "delete_contact": "contact_id",
+  "delete_follow_up": "follow_up_id",
+  "delete_follow_up_step": "step_id",
+  "delete_label": "label_id",
+  "delete_note": "note_id"
+}

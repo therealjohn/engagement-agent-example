@@ -14,10 +14,12 @@ export function memoryTables() {
   };
   let version = 0;
   const factory = (name: string): RawTable => ({
-    async list(filter = {}) {
+    async list(filter = {}, select) {
       return [...store(name).values()]
         .filter((e) => Object.entries(filter).every(([k, v]) => e[k] === v))
-        .map((e) => ({ ...e }));
+        .map((e) => select
+          ? Object.fromEntries(['PartitionKey', 'RowKey', ...select].map((key) => [key, e[key]]))
+          : { ...e });
     },
     async get(rowKey) {
       const entity = store(name).get(rowKey);

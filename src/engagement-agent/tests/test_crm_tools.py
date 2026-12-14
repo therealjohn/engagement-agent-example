@@ -1,10 +1,12 @@
+import asyncio
+import json
 import shutil
 from datetime import date
 
 import pytest
 
 import crm_tools as crm
-from engagement import azure_storage, state, store
+from engagement import approvals, azure_storage, state, store
 from test_azure_storage import SAMPLE_DATA, FakeBlobService, FakeTableService
 
 
@@ -45,7 +47,11 @@ def test_notes_can_be_added_edited_and_deleted(backend):
         "update", "Had a call and worked out their issues.", "2026-12-09"
     )
 
-    assert crm.delete_note.func(note_id) == f"Deleted note {note_id}."
+    request = json.loads(asyncio.run(crm.delete_note.func(note_id)))
+    assert request["message"] == approvals.WAITING
+    assert _note_ids("acct-adventure-works") == before | {note_id}
+    action_id = request["adaptive_card"]["actions"][0]["data"]["actionId"]
+    assert approvals.decide(action_id, approve=True, actor="test") == "Deleted the note."
     assert _note_ids("acct-adventure-works") == before
 
 
@@ -100,8 +106,10 @@ def test_blocker_owners_link_contacts_and_resolving_stamps_the_time(backend):
 
 
 def test_deleting_a_label_clears_it_from_customers(backend):
-    reply = crm.delete_label.func("lbl-retail")
-    assert "acct-northwind" in reply
+    request = json.loads(asyncio.run(crm.delete_label.func("lbl-retail")))
+    action_id = request["adaptive_card"]["actions"][0]["data"]["actionId"]
+    assert "removes the label from customers" in approvals.get(action_id).summary
+    assert approvals.decide(action_id, approve=True, actor="test") == "Deleted the label."
     accounts = {row["id"]: row for row in store.list_records("accounts")}
     assert not accounts["acct-northwind"].get("industry_label_id")
     assert accounts["acct-contoso"]["industry_label_id"] == "lbl-software"
@@ -111,10 +119,12 @@ def test_account_delete_needs_confirmation_and_cascades(backend):
     follow_up = state.get_store().add("fup-test", "acct-fabrikam", "Send the deck", "Ana", "2026-12-20")
     crm.add_follow_up_step.func(follow_up.id, "Draft slides")
 
-    assert "confirm" in crm.delete_account.func("acct-fabrikam", confirmed=False)
+    request = json.loads(asyncio.run(crm.delete_account.func("acct-fabrikam")))
+    action_id = request["adaptive_card"]["actions"][0]["data"]["actionId"]
+    assert "related records" in approvals.get(action_id).summary
     assert store.get_record("accounts", "acct-fabrikam") is not None
 
-    crm.delete_account.func("acct-fabrikam", confirmed=True)
+    assert approvals.decide(action_id, approve=True, actor="test") == "Deleted the customer."
     assert store.get_record("accounts", "acct-fabrikam") is None
     assert store.list_related("contacts", "acct-fabrikam") == []
     assert store.list_related("notes", "acct-fabrikam") == []

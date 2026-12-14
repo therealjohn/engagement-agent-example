@@ -1,20 +1,11 @@
 # Model access
 
-**Status:** Accepted (2026-12-10).
-
-## Decision
-
-The agent calls a model deployed in your Microsoft Foundry project, authenticating with Microsoft Entra ID. No API keys are used or stored.
+Authenticate to the Foundry model with Microsoft Entra ID rather than distributing a model API key. The same client code works locally and in Azure; the caller identity changes.
 
 - Locally, the code uses your signed-in identity (`az login`) through `DefaultAzureCredential`.
 - When hosted, the code uses the hosted agent's own Entra agent identity.
 
-The specific model is chosen when the first model-backed step is built, based on regional availability, tool-calling support, and cost. Its deployment name is configuration, not code.
-
-## Reasons
-
-- Keyless access removes the most common way credentials end up in a repository.
-- The same code path works locally and hosted; only the identity changes.
+Choose a model deployment that supports tool calling in your region. Set its deployment name through [configuration](../reference/configuration.md#foundry-settings) rather than editing the agent code. Keyless model access doesn't remove secrets from unrelated integrations such as the Work IQ OAuth client.
 
 ## Consequences
 

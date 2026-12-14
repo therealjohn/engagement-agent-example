@@ -1,12 +1,10 @@
 # 8. Add the Teams bot and daily routine
 
-**Status:** Implemented, deployed, and tested.
-
-At the end of this step, you can chat with your hosted agent in a one-to-one Microsoft Teams conversation. The agent can also send a message on request, and a Foundry routine runs the weekday engagement review and sends its summary to that conversation.
+The web app shows the latest review, but you have to open it to see what's changed. Add a personal Microsoft Teams bot and schedule the weekday review with a Foundry routine. You'll be able to chat with the hosted agent and receive a review card in the same conversation without starting the review yourself.
 
 Each person deploys their own bot and creates their own routine. The Teams chat reference and a short chat history are stored outside the hosted agent session so a routine or a new conversation can use them. Teams history is separate from the web app's chat threads.
 
-This step assumes the hosted agent and Azure storage from [step 5](05-deploy-to-foundry.md), memory from [step 6](06-add-memory.md), and the web app from [step 7](07-add-web-app.md). The review-surface decision is [0005](../decisions/0005-review-surface.md).
+Use the hosted agent, storage, and web app from [steps 5 through 7](README.md#steps).
 
 ## What azd and Foundry provide
 
@@ -44,7 +42,7 @@ The dependency is declared in `src/engagement-agent/pyproject.toml`:
 
 `main.py` composes `ResponsesHostServer` with `ActivityAgentServerHost`. It builds the agent once, registers the Teams handlers through `teams.attach`, and starts both protocols. Keep the existing Responses protocol; the web app and routine depend on it.
 
-`engagement/teams.py` registers:
+Use the sample's `src/engagement-agent/teams.py` as the reference for registering:
 
 - A `conversationUpdate` handler that saves the Teams conversation reference when the bot is added and sends a welcome.
 - A `message` handler that saves the latest reference, runs the agent with recent Teams text history, and replies in the conversation.
@@ -83,7 +81,7 @@ The `azd` deploy creates the Azure Bot and generates `appPackage.zip`, `.appPack
 
 ## Step 3: Add the scheduled routine
 
-The `daily-review` service in `azure.yaml` uses the agent service and invokes it through the Responses API:
+For this step, add the following `daily-review` service to `azure.yaml`. The current sample doesn't include it because [step 13](13-add-an-event-inbox-and-timers.md) replaces it with an inbox timer.
 
 ```yaml
 requiredVersions:
@@ -181,7 +179,7 @@ The screenshots use fictional accounts and show the bot's default deployment nam
 
 In the personal chat:
 
-1. Ask "What follow-ups are open?" and confirm the agent responds.
+1. Ask "What follow-ups are open?" Confirm the reply matches the open items in the web app, or reports none if the list is empty.
 2. Ask "Add a note to Adventure Works that we agreed to review the rollout checklist on Friday." Confirm the web app shows the note on the customer's timeline.
 3. Ask "Send me a Teams message saying the chat is connected." Confirm the tool reports success and the message arrives in the chat.
 
@@ -248,4 +246,4 @@ Deleting the `daily-review` service from `azure.yaml` is not enough to remove th
 
 ## Next step
 
-[Step 9](09-add-work-context.md) connects Microsoft 365 work context through Work IQ and adds a four-hour work scan. The [polish guide](polish-agent.md) is deferred and has no step number.
+[Step 9](09-add-work-context.md) connects Microsoft 365 work context through Work IQ and adds a four-hour work scan.

@@ -35,11 +35,24 @@ param monitoringCreateConnection bool = true
 param monitoringConnectionName string = ''
 param environmentName string
 
-@description('Name of the hosted agent the web app chats with.')
+@description('Name of the hosted agent called by the web app and worker.')
 param agentName string = 'persistent-agent-example'
 
 @description('Image azd last deployed to the web app (SERVICE_WEB_IMAGE_NAME). Empty before the first deploy.')
 param webImageName string = ''
+
+@description('Enable the worker daily review on its first seed only. Disable the legacy routine before enabling.')
+@allowed(['false', 'true'])
+param dailyReviewEnabled string = 'false'
+
+@description('Cron expression used when the worker first seeds the daily review.')
+param dailyReviewCron string = '0 8 * * 1-5'
+
+@description('IANA time zone used when the worker first seeds the daily review.')
+param dailyReviewTimeZone string = 'America/New_York'
+
+@description('Maximum time for a run, in seconds.')
+param runMaxSeconds string = '300'
 
 var projectIdParts = split(projectResourceId, '/')
 var projectSubscriptionId = projectIdParts[2]
@@ -131,15 +144,37 @@ module web 'modules/web.bicep' = {
   }
 }
 
+module worker 'modules/worker.bicep' = {
+  name: 'engagement-worker'
+  scope: resourceGroup(projectSubscriptionId, projectResourceGroupName)
+  params: {
+    location: location
+    tags: tags
+    resourceToken: uniqueString(projectResourceId, environmentName)
+    engagementStorageAccountName: engagementStorage.outputs.name
+    foundryAccountName: accountName
+    foundryProjectName: projectName
+    projectEndpoint: projectEndpoint
+    agentName: agentName
+    dailyReviewEnabled: dailyReviewEnabled
+    dailyReviewCron: dailyReviewCron
+    dailyReviewTimeZone: dailyReviewTimeZone
+    runMaxSeconds: runMaxSeconds
+  }
+}
+
 output webUri string = web.outputs.uri
 output webRegistryEndpoint string = web.outputs.registryEndpoint
 output webAppName string = web.outputs.appName
 output webIdentityClientId string = web.outputs.identityClientId
+output workerAppName string = worker.outputs.appName
+output workerResourceGroup string = projectResourceGroupName
 
 output engagementStorageAccount string = engagementStorage.outputs.name
 output engagementStorageAccountId string = engagementStorage.outputs.id
 output engagementTableEndpoint string = engagementStorage.outputs.tableEndpoint
 output engagementBlobEndpoint string = engagementStorage.outputs.blobEndpoint
+output engagementQueueEndpoint string = engagementStorage.outputs.queueEndpoint
 
 output AZURE_AI_PROJECT_ID string = projectResourceId
 output AZURE_AI_ACCOUNT_NAME string = accountName

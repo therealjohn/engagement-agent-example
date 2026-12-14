@@ -1,32 +1,10 @@
-# Polish the agent's voice and responses
+# 10. Improve responses with evals
 
-This guide describes how to improve the agent's response behavior and
-presentation in the web app and Teams. It is not a numbered build step yet.
-Follow the steps against the sample, test them in your own tenant, and only
-then decide where the work belongs in the build-along.
-
-The guide does not implement these changes. It identifies the code, tests,
-evaluations, and decisions needed to do so. The known bad replies become
-Foundry evaluations first, so you can measure each fix against a recorded
-baseline.
-
-## Why revisit this
-
-The agent can complete useful work, but some replies sound like tool logs rather
-than a helpful account-team assistant. For example, a successful note request
-was answered with a memory ID and an explanation that the agent could not add a
-timeline note, even though the app has a shared note feature. A daily review
-included internal account IDs and the raw value `Wait_by_rule`.
-
-These are two related problems to evaluate separately:
-
-- **Response behavior:** Did the agent use the right tool, confirm the actual
-  result, and explain it accurately?
-- **Presentation:** Is the response clear and readable in the web app and
-  Microsoft Teams?
-
-Changing the wording alone will not fix incorrect tool use. Test behavior and
-presentation on both surfaces.
+A reply that says "saved" should mean the requested record exists, not that the
+agent wrote something to memory instead. Capture failures like this in a Foundry
+evaluation, fix the tool behavior and response, and run the same cases again.
+You'll have a baseline and a comparison run for response quality, plus manual
+checks for the web and Teams interactions the eval can't see.
 
 ## Target voice
 
@@ -48,8 +26,9 @@ presentation on both surfaces.
 
 Complete the hosted-agent deployment, web app, Teams bot, and Work IQ setup
 described in [Steps 5, 7, 8, and 9](README.md). Use a test tenant and test
-calendar. Keep the four-hour `work-scan` routine disabled while developing;
-enable it only after Step 10 passes, including the routine identity check.
+calendar. Keep the four-hour `work-scan` routine disabled during development.
+Test the scan manually first, then verify the routine's delegated identity
+before enabling the schedule.
 
 ## Expected behavior
 
@@ -147,11 +126,6 @@ baseline. Rerun it after changes that affect replies and before you ship, and
 compare pass rates with the baseline. Each run makes model calls for the agent
 and the judge, so don't run it on every commit.
 
-This is the improvement loop from
-[Observability and evaluation](../persistent-agents-guide.md#10-observability-and-evaluation)
-applied to a real failure: find bad behavior, capture it as an eval case,
-change the agent, verify the change against the eval, and ship.
-
 > [!IMPORTANT]
 > Agent-targeted evaluations call the real agent, so its tools run. The note
 > case writes a note, and the work-scan case can create follow-ups and send a
@@ -166,7 +140,7 @@ change the agent, verify the change against the eval, and ship.
    azd extension install azure.ai.evaluations
    ```
 
-2. Describe what to test in `evals/polish-instruction.md`. Foundry uses this
+2. Describe what to test in `evals/response-instructions.md`. Foundry uses this
    text to write test cases and a scoring rubric, so name the target voice
    and each problem from [Expected behavior](#expected-behavior) as an
    observable behavior. Leave out exact wording so the agent isn't graded on
@@ -196,8 +170,8 @@ change the agent, verify the change against the eval, and ship.
    ```powershell
    azd ai eval generate -e hosted --target persistent-agent-example `
      --from agent --generation-model <model-deployment> `
-     --agent-instruction-file evals/polish-instruction.md `
-     --dataset-name polish-voice --evaluator-name polish-voice-rubric `
+     --agent-instruction-file evals/response-instructions.md `
+     --dataset-name responses --evaluator-name response-rubric `
      --output-dir evals
    ```
 
@@ -205,11 +179,11 @@ change the agent, verify the change against the eval, and ship.
    registers both artifacts in the project, downloads them, and adds catalog
    entries for them to `evals/azure.eval.yaml`:
 
-   - `evals/polish-voice.jsonl` has 15 rows by default (`--max-samples`
+   - `evals/evals/responses.jsonl` has 15 rows by default (`--max-samples`
      raises it). Each row has a `query`, a `description` of what the row
      tests, and a `candidate_response` written by the generation model. When
      the eval targets the agent, the agent's live reply is scored instead.
-   - `evals/polish-voice-rubric.json` has weighted `dimensions`, such as no
+   - `evals/evals/response-rubric.json` has weighted `dimensions`, such as no
      raw links, no ISO dates, no third-person references to the owner, and
      one clear next step, plus a `pass_threshold`.
 
@@ -236,8 +210,8 @@ change the agent, verify the change against the eval, and ship.
    are integers of at least 1. Then publish new versions of both:
 
    ```powershell
-   azd ai eval dataset update polish-voice --from-file evals/polish-voice.jsonl -e hosted
-   azd ai eval evaluator update polish-voice-rubric --from-file evals/polish-voice-rubric.json -e hosted
+   azd ai eval dataset update responses --from-file evals/evals/responses.jsonl -e hosted
+   azd ai eval evaluator update response-rubric --from-file evals/evals/response-rubric.json -e hosted
    ```
 
 5. Scaffold the eval against the deployed agent. Replace `<judge-deployment>`
@@ -245,10 +219,10 @@ change the agent, verify the change against the eval, and ship.
    own model.
 
    ```powershell
-   azd ai eval init -e hosted --no-prompt --name polish-voice `
-     --source dataset --dataset polish-voice --evaluation-level turn `
+   azd ai eval init -e hosted --no-prompt --name responses `
+     --source dataset --dataset responses --evaluation-level turn `
      --target persistent-agent-example `
-     --evaluator polish-voice-rubric,builtin.tool_selection `
+     --evaluator response-rubric,builtin.tool_selection `
      --judge-model <judge-deployment>
    ```
 
@@ -259,7 +233,7 @@ change the agent, verify the change against the eval, and ship.
 6. Add a deterministic check for text that must never reach the user. Use
    code, not a judge model, for invariants like these. In
    `evals/azure.eval.yaml`, append this entry to the `evaluators` list of the
-   `polish-voice` eval:
+   `responses` eval:
 
    ```yaml
          - evaluator: builtin.python_grader
@@ -291,14 +265,16 @@ change the agent, verify the change against the eval, and ship.
 7. Create the eval and run the baseline:
 
    ```powershell
-   azd ai eval create polish-voice
-   azd ai eval run start --eval polish-voice --name polish-voice-baseline
-   azd ai eval run output list --eval polish-voice --failed-only
+   azd ai eval create responses
+   azd ai eval run start --eval responses --name responses-baseline
+   azd ai eval run output list --eval responses --failed-only
    ```
 
-   Expect failures. Check that each failure matches a problem you saw in
-   Step 1. If a row passes when you expected it to fail, the rubric is too
-   loose; tighten it before you fix anything, or the eval won't show the fix.
+   Wait for the baseline run to finish. Check that at least one failing row
+   reproduces the problem you captured in Step 1. If the actual reply is wrong
+   but the row passes, tighten the rubric. If the deployed sample already
+   handles the case correctly, record that pass and use a case that reproduces
+   the behavior you're changing instead of trying to force a failing score.
 
 8. After a step that changes how the agent replies, such as Step 3 or Step 5,
    redeploy the agent and rerun the same eval. `run list -o json` shows each
@@ -309,8 +285,8 @@ change the agent, verify the change against the eval, and ship.
 
    ```powershell
    azd deploy
-   azd ai eval run start --eval polish-voice
-   azd ai eval run list --eval polish-voice -o json
+   azd ai eval run start --eval responses
+   azd ai eval run list --eval responses -o json
    ```
 
    `azd deploy` also reconciles changes you make to `evals/azure.eval.yaml`.
@@ -513,9 +489,9 @@ Review src/web/client/src/components.tsx and src/web/client/src/chat.tsx before 
 
 If the existing renderer already passes these checks, make no web code change.
 
-### Step 9: Handle email drafts as a separate approval flow
+### Step 9: Keep email drafts review-only
 
-The existing Work IQ tools save, list, and close email drafts; they cannot send email. Keep email approval separate from meeting proposals and do not show a working **Send** action until the Microsoft Graph delegated authorization design is approved.
+The Work IQ tools save, list, and close drafts. Give the user a way to edit and copy the draft without letting the agent send it.
 
 Copy this edit request into your coding assistant for the review-only draft card:
 
@@ -527,9 +503,7 @@ The web draft card reloads the current stored body, so reopening a conversation 
 
 Daily reviews and other customer status summaries use `cards/status-update.json`. Each row has a colored status indicator and customer name on the left, with a one- or two-sentence summary and bold top action on the right. Wait rows use a green background. `save_review_plan` returns this card after saving the plan. For other updates, use `show_status_update`; set `send_to_teams=true` only when Teams delivery is requested. Teams chat turns deliver the card automatically. Web chat renders the same content and stacks columns on narrow screens.
 
-Do not wire **Send** until the supported Microsoft Graph delegated mail authorization and consent flow is chosen. A future send action must bind approval to the exact draft revision, recipient, and message body; it must be single-use, and any edit after approval must invalidate that approval. Never send because the user said "looks good" in ordinary chat or because the model generated a draft.
-
-### Step 10: Verify end to end
+### Step 10: Check your work
 
 Run the unit tests and lint for the deterministic code from
 `src/engagement-agent`:
@@ -544,13 +518,13 @@ ship:
 
 ```powershell
 azd deploy
-azd ai eval run start --eval polish-voice --name polish-voice-release
-azd ai eval run list --eval polish-voice -o json
+azd ai eval run start --eval responses --name responses-release
+azd ai eval run list --eval responses -o json
 ```
 
-Compare the release run with `polish-voice-baseline`. The rows that failed at
+Compare the release run with `responses-baseline`. The rows that failed at
 baseline should now pass. If a row still fails, read its result with
-`azd ai eval run output list --eval polish-voice --failed-only` and check
+`azd ai eval run output list --eval responses --failed-only` and check
 whether the reply is wrong or the rubric is too strict. Judge the run as a
 whole instead of requiring every row to pass every time, because replies and
 judge scores vary between runs.
@@ -567,13 +541,16 @@ those by hand. Then verify the real user flow in this order:
 4. Connect and consent Work IQ. Run one scan. Confirm it checks the calendar,
    resolves the attendee from CRM, and either closes a matching event or sends
    one proposal card for a missing event.
-5. Select **Not now**. Confirm that request stops appearing. On a later scan,
-   confirm the agent does not send the same proposal repeatedly.
-6. Select **Schedule in Teams**. Confirm the prefilled scheduling form opens.
-   Send a test invitation and confirm a later scan finds it and closes the
-   request.
+5. On one proposal, select **Not now**. Run another scan and confirm it
+   doesn't send the same proposal again.
+6. Create a separate test request. On its proposal, select **Schedule in
+   Teams**. Confirm the prefilled scheduling form opens. Send a test
+   invitation and confirm a later scan finds it and closes the request.
 7. Repeat the readable-response cases in the web app. Confirm Markdown stays
    readable and the Teams link works.
+8. Open a test email draft, edit it, and select **Done**. Reopen the draft
+   and confirm the edited body is saved. The card should have no **Send**
+   action, and editing should not mark the draft as sent.
 
 Do not enable the four-hour routine until the routine's Work IQ identity,
 calendar lookup, and idempotent state transitions have been verified in the
@@ -581,13 +558,13 @@ tenant.
 
 ## Keep improving after you ship
 
-The `polish-voice` dataset grows with the agent. Each time you or a
+The `responses` dataset grows with the agent. Each time you or a
 user finds a reply that misses the [target voice](#target-voice), repeat the
 loop:
 
-1. Add a row to `evals/polish-voice.jsonl` that reproduces the bad reply. If
+1. Add a row to `evals/evals/responses.jsonl` that reproduces the bad reply. If
    the rubric doesn't cover the behavior you want, add a dimension to
-   `evals/polish-voice-rubric.json`. Publish both with `dataset update` and
+   `evals/evals/response-rubric.json`. Publish both with `dataset update` and
    `evaluator update`, as in Step 2.
 2. Rerun the eval against the current version and confirm the new row fails.
 3. Change the instructions, tools, or code.
@@ -634,25 +611,12 @@ Adaptive Cards have no calendar or scheduling view element. Use these instead:
   It opens Teams' own meeting form, already filled in, where the user can use
   the Scheduling Assistant and select **Send**. Nothing is created until the
   user sends it, so this option needs no new permissions.
-- **Add to my calendar**: an `Action.Execute` that creates the event directly.
-  Deferred until a calendar write permission is chosen; see
-  [Scope decisions](#scope-decisions).
 - **Not now**: an `Action.Execute` that dismisses the proposal and records the
   decision, so later scans don't ask again.
 
 Use `Action.OpenUrl` for the Teams scheduling deep link. A plain link in card
 text opens in a browser instead of using the card's action button.
 
-## Scope decisions
+## Next step
 
-- The first meeting-card version opens the Teams scheduling form and lets the
-  user send the invitation there. Do not add a direct **Add to my calendar**
-  action until a separate calendar-write identity, permission, and consent
-  flow has been selected and tested.
-- Email draft cards with **Send**, **Change**, and **Deny** are described in
-  Step 9, but remain review-only until the Microsoft Graph mail authorization
-  and server-side approval flow are selected. The Work IQ token cannot send
-  mail.
-- Keep this as an unnumbered guide until the pending-request lifecycle,
-  Teams card actions, Work IQ routine identity, and end-to-end checks pass in
-  the target tenant.
+Evals measure response quality. To see what happened in a particular run, add the queryable ledger in [step 11: record every run](11-record-every-run.md). [Make the agent always on](always-on-overview.md) explains what the later steps add.
