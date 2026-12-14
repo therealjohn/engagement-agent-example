@@ -10,9 +10,18 @@ hide_sidebar: true
 <section class="ea-hero" markdown>
 <div class="ea-hero__copy" markdown>
 
-# An agent that keeps your customer conversations moving
+<h1 id="an-agent-that-keeps-your-customer-conversations-moving" data-hero-title>
+<span class="sr-only">An agent that keeps your customer conversations moving</span>
+<span class="ea-hero__prefix" aria-hidden="true">An agent that</span>
+<span class="ea-hero__promises" aria-hidden="true">
+<span class="ea-hero__promise" data-preview-promise="ea-preview-review" data-active>keeps customer conversations <span class="ea-hero__end">moving</span></span>
+<span class="ea-hero__promise" data-preview-promise="ea-preview-meeting" hidden>spots when it’s time to check <span class="ea-hero__end">in</span></span>
+<span class="ea-hero__promise" data-preview-promise="ea-preview-draft" hidden>drafts the next <span class="ea-hero__end">follow-up</span></span>
+<span class="ea-hero__promise" data-preview-promise="ea-preview-follow-up" hidden>tracks commitments to <span class="ea-hero__end">completion</span></span>
+</span>
+</h1>
 
-<p class="ea-lede">Build an agent that picks up where the last review left off. Engagement Agent checks which customer conversations need attention, proposes a next step, and keeps accepted follow-ups available for the next run. Start locally with sample data, then host the agent on Microsoft Foundry and add shared storage and scheduling on Azure.</p>
+<p class="ea-lede">Start with a local review on sample data. Add durable follow-ups, scheduled checks, and Teams delivery with Microsoft Foundry and Azure.</p>
 
 <div class="ea-actions" markdown>
 [Build your own](build/01-set-up-workspace.md){ .ea-btn .ea-btn--primary }
@@ -21,40 +30,90 @@ hide_sidebar: true
 
 </div>
 
-<figure class="ea-teams" aria-label="Example daily review message in Microsoft Teams">
-<div class="ea-teams__clock" aria-hidden="true">08:00</div>
+<figure class="ea-teams" aria-label="Example engagement agent messages" data-hero-preview>
 <div class="ea-teams__window">
 <div class="ea-teams__bar">
-<span class="ea-teams__avatar" aria-hidden="true">EA</span>
+<svg class="ea-teams__avatar" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M8 9h16v11H14l-4 4v-4H8z"/><path d="M12 15h1m3 0h1m3 0h1"/></svg>
 <span class="ea-teams__name">Engagement Agent</span>
-<span class="ea-teams__time">Thu 08:00</span>
 </div>
-<div class="ea-teams__msg">
-<p class="ea-teams__title">Daily review, Thursday, December 10</p>
-<p class="ea-teams__intro">Three accounts need attention today. One can wait.</p>
-<ol class="ea-review">
-<li class="ea-review__item ea-review__item--act">
-<span class="ea-review__acct">Fabrikam</span>
-<span class="ea-review__why">Security questionnaire is 5 days overdue (Jordan Patel). Production rollout waits on it.</span>
-<span class="ea-review__next">Ask Jordan for a send date before the December 16 call.</span>
+<div class="ea-teams__scenes">
+<div class="ea-teams__scene" id="ea-preview-review" data-preview-scene data-active>
+<p class="ea-teams__event"><time datetime="2026-12-14T08:00:00-05:00">Mon, 8:00 AM</time><span>Scheduled review</span></p>
+<p class="ea-teams__message">Morning! Two accounts need a follow-up today. Northwind can wait.</p>
+<div class="ea-teams__card">
+<p class="ea-teams__title">Your daily review</p>
+<ul class="ea-review">
+<li>
+<strong>Fabrikam</strong>
+<span>Security questionnaire overdue. Ask Jordan for a send date.</span>
 </li>
-<li class="ea-review__item ea-review__item--act">
-<span class="ea-review__acct">Adventure Works</span>
-<span class="ea-review__why">Weekly active users are 32% below the pre-outage level.</span>
-<span class="ea-review__next">Propose a recovery check-in with the account owner.</span>
+<li>
+<strong>Adventure Works</strong>
+<span>Usage is still down after the outage. Suggest a recovery check-in.</span>
 </li>
-<li class="ea-review__item ea-review__item--act">
-<span class="ea-review__acct">Contoso</span>
-<span class="ea-review__why">14 support tickets in 7 days, above the threshold of 10, after two teams joined the pilot.</span>
-<span class="ea-review__next">Draft the support-readiness plan before the December 18 call.</span>
+<li class="ea-review__wait">
+<strong>Northwind Traders</strong>
+<span>No new issues. Keep the December 15 call.</span>
 </li>
-<li class="ea-review__item ea-review__item--wait">
-<span class="ea-review__acct">Northwind Traders</span>
-<span class="ea-review__why">A 4% usage dip is within normal variation. Renewal pricing is due December 20.</span>
-<span class="ea-review__next">Wait. Nothing new to discuss before the December 15 call.</span>
-</li>
-</ol>
+</ul>
 </div>
+</div>
+<div class="ea-teams__scene" id="ea-preview-meeting" data-preview-scene hidden>
+<p class="ea-teams__event"><time datetime="2026-12-14T10:42:00-05:00">Mon, 10:42 AM</time><span>Usage signal</span></p>
+<p class="ea-teams__message">Contoso's weekly active users are up 28% since Nov 23. Want to check in with Mei next week about expanding the rollout?</p>
+<div class="ea-teams__card">
+<p class="ea-teams__title">Contoso rollout check-in</p>
+<p class="ea-teams__detail">Tue, Dec 22 &middot; 10:00–10:30 AM ET &middot; Mei Tanaka</p>
+<div class="ea-teams__chart">
+<p class="ea-teams__chart-label">Weekly active users <strong>250 to 320</strong></p>
+<svg viewBox="0 0 320 88" role="img" aria-labelledby="ea-usage-title" focusable="false">
+<title id="ea-usage-title">Contoso weekly active users: 250 on Nov 23, 258 on Nov 30, 286 on Dec 7, and 320 on Dec 14.</title>
+<path class="ea-teams__chart-grid" d="M29 12H311 M29 36H311 M29 60H311"/>
+<path class="ea-teams__chart-area" d="M31 60L123 55L215 35L307 12V60Z"/>
+<path class="ea-teams__chart-line" d="M31 60L123 55L215 35L307 12"/>
+<g class="ea-teams__chart-points"><circle cx="31" cy="60" r="3"/><circle cx="123" cy="55" r="3"/><circle cx="215" cy="35" r="3"/><circle cx="307" cy="12" r="4"/></g>
+<g class="ea-teams__chart-ticks"><text x="0" y="16">320</text><text x="0" y="40">285</text><text x="0" y="64">250</text><text x="29" y="82">Nov 23</text><text x="311" y="82" text-anchor="end">Dec 14</text></g>
+</svg>
+</div>
+<div class="ea-teams__card-actions" role="group" aria-label="Meeting proposal preview">
+<button type="button" class="ea-teams__accept" data-preview-decision="accept" aria-pressed="false">Accept</button>
+<button type="button" data-preview-decision="discard" aria-pressed="false">Discard</button>
+</div>
+<p class="ea-teams__detail ea-teams__result" data-preview-result role="status">Preview only. In the sample, you send the invite in Teams.</p>
+</div>
+</div>
+<div class="ea-teams__scene" id="ea-preview-draft" data-preview-scene hidden>
+<p class="ea-teams__event"><time datetime="2026-12-15T11:15:00-05:00">Tue, 11:15 AM</time><span>Email draft</span></p>
+<p class="ea-teams__message">Fabrikam's questionnaire is still open. I saved a draft for Jordan with a reminder about tomorrow's rollout call.</p>
+<div class="ea-teams__card">
+<p class="ea-teams__title">Security questionnaire follow-up</p>
+<p class="ea-teams__detail">To: Jordan Patel &middot; Fabrikam</p>
+<p class="ea-teams__draft">Hi Jordan, do you have a send date for the security questionnaire? A date before tomorrow's rollout call would help us keep the rollout on track.</p>
+<p class="ea-teams__detail">Saved for review. No email sent.</p>
+</div>
+</div>
+<div class="ea-teams__scene" id="ea-preview-follow-up" data-preview-scene hidden>
+<p class="ea-teams__event"><time datetime="2026-12-16T13:15:00-05:00">Wed, 1:15 PM</time><span>Follow-up update</span></p>
+<p class="ea-teams__message">Jordan confirmed the questionnaire was delivered. I marked the follow-up complete, so it won't come up as overdue tomorrow.</p>
+<div class="ea-teams__card">
+<p class="ea-teams__title">Fabrikam security questionnaire</p>
+<dl class="ea-teams__facts">
+<div><dt>Owner</dt><dd>Jordan Patel</dd></div>
+<div><dt>Evidence</dt><dd>Delivery confirmed by email</dd></div>
+<div><dt>Status</dt><dd class="ea-teams__complete">Completed</dd></div>
+</dl>
+</div>
+</div>
+</div>
+</div>
+<div class="ea-teams__controls" data-preview-controls hidden>
+<div class="ea-teams__choices" role="group" aria-label="Preview messages">
+<button type="button" data-preview-choice="ea-preview-review" aria-controls="ea-preview-review" aria-pressed="true" aria-label="Daily review">Review</button>
+<button type="button" data-preview-choice="ea-preview-meeting" aria-controls="ea-preview-meeting" aria-pressed="false" aria-label="Meeting proposal">Meeting</button>
+<button type="button" data-preview-choice="ea-preview-draft" aria-controls="ea-preview-draft" aria-pressed="false" aria-label="Email draft">Draft</button>
+<button type="button" data-preview-choice="ea-preview-follow-up" aria-controls="ea-preview-follow-up" aria-pressed="false" aria-label="Completed follow-up">Follow-up</button>
+</div>
+<button type="button" class="ea-teams__playback" data-preview-playback>Pause</button>
 </div>
 </figure>
 </section>

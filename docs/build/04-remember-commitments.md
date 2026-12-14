@@ -1,4 +1,4 @@
-# 4. Remember commitments between reviews
+# Remember commitments between reviews
 
 Yesterday's plan might propose a follow-up, but it doesn't track whether anyone accepted or finished it. Store accepted follow-ups in SQLite and include overdue ones in the review rules. You'll be able to restart the agent, find the same follow-up, and verify that completing it stops it from triggering another review.
 

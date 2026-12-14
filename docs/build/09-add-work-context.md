@@ -1,4 +1,4 @@
-# 9. Add Microsoft 365 work context
+# Add Microsoft 365 work context
 
 The CRM records what your team has logged, but a new commitment may still be in email, chat, or a meeting transcript. Connect [Work IQ](https://learn.microsoft.com/microsoft-365-copilot/extensibility/workiq-overview) through a Foundry toolbox so the agent can read activity with your Microsoft 365 permissions. You'll test a cited answer and a work scan that updates follow-ups and saves drafts without sending email.
 

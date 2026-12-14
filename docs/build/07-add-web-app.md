@@ -1,4 +1,4 @@
-# 7. Add the web app
+# Add the web app
 
 Chat is useful for asking about one customer, but it's hard to scan all open work that way. Add a web app with customer records, blockers, follow-ups, and agent chat. The app and agent share Azure Tables and Blob Storage, so a note saved in either place appears on the same customer timeline.
 

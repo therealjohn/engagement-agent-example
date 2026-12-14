@@ -1,4 +1,4 @@
-# Make the agent always on: steps 11 to 17
+# Make the agent always on
 
 An agent can run on a schedule without staying active between runs. The challenge is keeping work, decisions, and messages recoverable when a run overlaps with chat or stops partway through. These chapters add durable records around the agent you built in steps 1 to 10.
 

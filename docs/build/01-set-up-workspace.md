@@ -1,4 +1,4 @@
-# 1. Set up your workspace
+# Set up your workspace
 
 Before the agent can run a review, it needs a model you can call and a place to keep data out of source control. Clone the repository, sign in with Microsoft Entra ID, and deploy a chat model in Microsoft Foundry. You'll finish with a working model deployment and a private folder for inputs, state, and review plans.
 

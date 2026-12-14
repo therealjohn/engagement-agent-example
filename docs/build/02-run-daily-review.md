@@ -1,4 +1,4 @@
-# 2. Run a daily review on sample data
+# Run a daily review on sample data
 
 Account records don't tell you which customers to contact today. Build a local agent that selects accounts for review in code, asks your Foundry model to propose next steps, and validates its proposals before saving the plan. You'll finish with a dated Markdown review covering every sample account. The agent doesn't send messages or schedule meetings.
 

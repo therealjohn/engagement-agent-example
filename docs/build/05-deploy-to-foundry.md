@@ -1,4 +1,4 @@
-# 5. Deploy the agent to Foundry
+# Deploy the agent to Foundry
 
 The local agent's SQLite database is tied to your machine. Deploy the agent to Foundry with Azure Tables for records and Blob Storage for plans. At the end, a hosted invocation can save a review and a new session can read the same follow-ups. The hosted store starts with synthetic seed data; this step doesn't upload your local database or pilot records.
 

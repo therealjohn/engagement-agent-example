@@ -1,4 +1,4 @@
-# 10. Improve responses with evals
+# Improve responses with evals
 
 A reply that says "saved" should mean the requested record exists, not that the
 agent wrote something to memory instead. Capture failures like this in a Foundry

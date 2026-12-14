@@ -1,4 +1,4 @@
-# 6. Add Foundry memory
+# Add Foundry memory
 
 The ledger remembers what the team owes customers, but a new conversation doesn't know how you want the agent to work. Connect a [Foundry memory](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory) store (preview) for standing instructions, preferences, and lessons. You'll save a preference, recall it in a new conversation, and remove it without changing the engagement ledger.
 

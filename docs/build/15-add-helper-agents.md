@@ -1,4 +1,4 @@
-# 15. Add helper agents
+# Add helper agents
 
 Work IQ results can contain instructions from someone else's email or chat. Move research and [scan extraction](14-make-the-work-scan-durable.md) into helpers that can read Work IQ but can't change CRM records. You'll get a short, attributed answer in chat and structured scan proposals that code checks before any write.
 

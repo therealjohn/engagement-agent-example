@@ -1,4 +1,4 @@
-# 13. Add an event inbox and timers
+# Add an event inbox and timers
 
 A run ledger can explain work that started, but it can't hold a check that's due tomorrow. Put background work in an Azure Table inbox and use an Azure Functions worker to turn due timers into events and start each batch when the agent is free. You'll be able to schedule a customer check, pause background work without turning off chat, and trace the completed event to its run.
 

@@ -1,4 +1,4 @@
-# 17. Manage context and cost
+# Manage context and cost
 
 Long chats can take more tokens, and dropping their oldest messages can lose decisions. Record reported token usage on the run ledger and summarize older Teams turns before dropping them from the active history. You'll be able to compare seven days of usage in the web app and confirm that a long conversation's older decisions survive in its summary.
 

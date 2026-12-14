@@ -23,6 +23,10 @@ extra_css:
   - assets/stylesheets/theme.css
   - assets/stylesheets/extra.css
 
+extra_javascript:
+  - path: assets/javascripts/media-preview.js
+    defer: true
+
 markdown_extensions:
   - admonition
   - attr_list
@@ -44,30 +48,34 @@ nav:
   - Explore the engagement agent: overview.md
   - Concepts:
       - Persistent agent patterns: persistent-agents-guide.md
+      - Make the agent always on: build/always-on-overview.md
   - Customer engagement workflow: project-definition.md
-  - Build along:
-      - build/README.md
-      - "1. Set up your workspace": build/01-set-up-workspace.md
-      - "2. Run a daily review on sample data": build/02-run-daily-review.md
-      - "3. Use your own data privately": build/03-use-private-data.md
-      - "4. Remember commitments between reviews": build/04-remember-commitments.md
-      - "5. Deploy the agent to Foundry": build/05-deploy-to-foundry.md
-      - "6. Add Foundry memory": build/06-add-memory.md
-      - "Optional: Use another memory service": build/other-memory-services.md
-      - "7. Add the web app": build/07-add-web-app.md
-      - "8. Add the Teams bot and daily routine": build/08-add-teams.md
-      - "9. Add Microsoft 365 work context": build/09-add-work-context.md
-      - "10. Improve responses with evals": build/10-improve-responses-with-evals.md
-      - "Make the agent always on": build/always-on-overview.md
-      - "11. Record every run": build/11-record-every-run.md
-      - "12. Require approval for irreversible actions": build/12-require-approval-for-irreversible-actions.md
-      - "13. Add an event inbox and timers": build/13-add-an-event-inbox-and-timers.md
-      - "14. Make the work scan durable": build/14-make-the-work-scan-durable.md
-      - "15. Add helper agents": build/15-add-helper-agents.md
-      - "16. Deliver through an outbox": build/16-deliver-through-an-outbox.md
-      - "17. Manage context and cost": build/17-manage-context-and-cost.md
+  - How-to:
+      - Overview: build/README.md
+      - Getting started:
+          - Set up your workspace: build/01-set-up-workspace.md
+          - Run a daily review on sample data: build/02-run-daily-review.md
+          - Use your own data privately: build/03-use-private-data.md
+      - State and hosting:
+          - Remember commitments between reviews: build/04-remember-commitments.md
+          - Deploy the agent to Foundry: build/05-deploy-to-foundry.md
+          - Add Foundry memory: build/06-add-memory.md
+      - UX surfaces:
+          - Add the web app: build/07-add-web-app.md
+          - Add the Teams bot and daily routine: build/08-add-teams.md
+          - Add Microsoft 365 work context: build/09-add-work-context.md
+      - Improvement:
+          - Improve responses with evals: build/10-improve-responses-with-evals.md
+      - Background work:
+          - Record every run: build/11-record-every-run.md
+          - Require approval for irreversible actions: build/12-require-approval-for-irreversible-actions.md
+          - Add an event inbox and timers: build/13-add-an-event-inbox-and-timers.md
+          - Make the work scan durable: build/14-make-the-work-scan-durable.md
+          - Add helper agents: build/15-add-helper-agents.md
+          - Deliver through an outbox: build/16-deliver-through-an-outbox.md
+          - Manage context and cost: build/17-manage-context-and-cost.md
   - Technology choices:
-      - decisions/README.md
+      - Overview: decisions/README.md
       - "Choose an agent runtime": decisions/0001-agent-runtime.md
       - "Engagement state store": decisions/0002-engagement-state-store.md
       - "Model access": decisions/0003-model-access.md
@@ -88,3 +96,5 @@ nav:
       - Configuration: reference/configuration.md
       - Architecture: reference/architecture.md
       - Use customer data in a pilot: private-data.md
+      - Memory providers:
+          - Use another memory service: build/other-memory-services.md

@@ -1,4 +1,4 @@
-# 16. Deliver through an outbox
+# Deliver through an outbox
 
 A scheduled Teams update shouldn't disappear if delivery fails, or interrupt you during quiet hours. Store proactive text and cards in an outbox before the agent's Teams adapter sends them. You'll inspect a pending message and see a later run deliver it when it's due. Use the [run ID](11-record-every-run.md) to deduplicate enqueue attempts and the [background trigger](13-add-an-event-inbox-and-timers.md) to identify messages subject to quiet hours.
 

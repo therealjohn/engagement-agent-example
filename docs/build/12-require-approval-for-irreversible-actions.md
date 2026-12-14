@@ -1,4 +1,4 @@
-# 12. Require approval for irreversible actions
+# Require approval for irreversible actions
 
 An agent can mistake "remove this note from the summary" for permission to delete the note. Change the seven CRM delete tools to store a pending request instead. You'll verify that a record survives a chat confirmation and is deleted only when you choose **Delete** on the matching card in Teams or web chat.
 

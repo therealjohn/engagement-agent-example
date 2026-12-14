@@ -1,4 +1,4 @@
-# 11. Record every run
+# Record every run
 
 A saved review plan doesn't tell you what started the run or whether a retry sent the same card twice. Add middleware that records each run and caps its work, use stable keys for effects, and use ETags to prevent overlapping writes from losing updates. You'll be able to look up a run by its trigger and outcome and check whether it delivered a card.
 

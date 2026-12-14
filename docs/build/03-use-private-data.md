@@ -1,4 +1,4 @@
-# 3. Use your own data privately
+# Use your own data privately
 
 Synthetic records prove the review works, but they don't tell you whether it fits your team's data. Point the [step 2 agent](02-run-daily-review.md) at a separate pilot folder containing approved account records. You'll save one review for your pilot accounts and switch back without changing the sample data.
 

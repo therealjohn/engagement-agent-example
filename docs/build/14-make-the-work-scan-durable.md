@@ -1,4 +1,4 @@
-# 14. Make the work scan durable
+# Make the work scan durable
 
 An inbox can retry a failed scan, but without a checkpoint the scan starts over and can recreate a follow-up it already saved. Move the [step 9 scan](09-add-work-context.md) into `run_work_scan`, checkpoint each phase and item, and derive record IDs from their sources. You'll retry an interrupted scan with the same ID and see each follow-up exactly once.
 

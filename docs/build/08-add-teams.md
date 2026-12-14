@@ -1,4 +1,4 @@
-# 8. Add the Teams bot and daily routine
+# Add the Teams bot and daily routine
 
 The web app shows the latest review, but you have to open it to see what's changed. Add a personal Microsoft Teams bot and schedule the weekday review with a Foundry routine. You'll be able to chat with the hosted agent and receive a review card in the same conversation without starting the review yourself.
 
